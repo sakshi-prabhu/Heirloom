@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+/*
+ * Heirloom palette: Mint. ONE fixed light theme (no dark mode, by design). Chosen by the user on 2026-12-15.
+ *  - Buttons are pastel mint with DARK text (no dark shades anywhere).
+ *  - `primary` = button fill, `link` = darker mint for text links / icons / focus ring.
+ *  - One colour family: bg, menu, button, feature and accent are all mint shades.
+ *    Only the answer-ladder status colours (leaf/gold/rose/indigo) differ, because they carry meaning.
+ *  - Every text/background pair passes WCAG AA (>=4.5:1). Ratios in HANDOFF.md.
+ */
+:root {
+  color-scheme: only light; /* also stops phones from auto-darkening the page */
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 20px rgb(0 0 0 / 0.05);
+
+  /* Mint */
+  --bg: #f7fcfa; --surface: #ffffff; --sunk: #e9f5f0; --line: #d5ebe3; --menu: #eaf7f2;
+  --ink: #173a33; --muted: #45665e;
+  --primary: #bde8d9; --primary-edge: #93d3be; --on-primary: #173a33; --primary-soft: #ddf3ea;
+  --link: #1f6f60; --menu-edge: var(--primary-edge);
+  --feature: #dff4ec; --accent: #cdeee2;
+
+  /* Answering-ladder + status colours */
+  --leaf: #2e6420;   --leaf-soft: #e8f4dc;   /* IN MEMORY / approved */
+  --gold: #7a4e0a;   --gold-soft: #fdf1d3;   /* PARTLY KNOWN / pending */
+  --rose: #a3302b;   --rose-soft: #fce6e0;   /* NOT IN MEMORY */
+  --indigo: #34447a; --indigo-soft: #e9ecf8; /* narrator / internet */
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-edge: var(--primary-edge);
+  --color-link: var(--link);
+  --color-menu-edge: var(--menu-edge);
+  --color-menu: var(--menu);
+  --color-feature: var(--feature);
+  --color-accent: var(--accent);
+  --color-leaf: var(--leaf);
+  --color-leaf-soft: var(--leaf-soft);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
+  --color-indigo: var(--indigo);
+  --color-indigo-soft: var(--indigo-soft);
+  --shadow-card: var(--shadow);
+
+  --font-display: "Fraunces Variable", "Mukta", Georgia, serif;
+  --font-sans: "Mukta", system-ui, sans-serif;
+}
+
+/* Base: big, readable type. 18px default, user can scale with the A / A+ / A++ toggle. */
+html {
+  font-size: 112.5%;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  line-height: 1.55;
+  min-height: 100dvh;
+}
+h1, h2, h3 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+/* Clear, thick focus ring for keyboard users */
+:focus-visible {
+  outline: 3px solid var(--link);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--link) 40%, transparent); }
+  100% { box-shadow: 0 0 0 28px transparent; }
+}
+.listening { animation: pulse-ring 1.2s ease-out infinite; }
