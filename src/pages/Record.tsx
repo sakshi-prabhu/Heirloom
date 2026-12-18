@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Circle, Mic, Pause, RotateCcw, Send, Square, Video, Keyboard } from 'lucide-react'
 import { fmtTime, type Profile } from '../data/mock'
-import { createDraft, useProfile } from '../data/store'
-import { saveRecording } from '../lib/media'
+import { useProfile } from '../data/store'
+import { api } from '../api'
 import { useRecorder, useWakeLock } from '../lib/recorder'
 import { Button, ButtonLink, Card, PageHeader, cx } from '../components/ui'
 import { LevelMeter, LivePreview, MicHelp, Playback } from '../components/media'
@@ -43,7 +43,7 @@ function Recorder({ p, mode }: { p: Profile; mode: 'video' | 'voice' }) {
     setSendError(false)
     try {
       const { blob, mime, secs } = rec.result
-      const id = await saveRecording({ blob, mime, secs, kind })
+      const id = await api.uploadMedia(blob, { mime, secs, kind })
       rec.close()
       nav(`/capture/processing?elder=${elderId}&mode=${mode}&rec=${id}`)
     } catch {
@@ -54,9 +54,9 @@ function Recorder({ p, mode }: { p: Profile; mode: 'video' | 'voice' }) {
   }
 
   const skipStorage = () => {
-    // Still make the (mock) draft so the flow isn't a dead end, just without the recording
+    // Don't leave a dead end: process without keeping the recording
     rec.close()
-    nav(`/review/${createDraft(p, mode).id}`)
+    nav(`/capture/processing?elder=${elderId}&mode=${mode}`)
   }
 
   const status =

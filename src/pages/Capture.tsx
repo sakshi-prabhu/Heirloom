@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Video, Mic, Keyboard } from 'lucide-react'
 import { type RecipeSource } from '../data/mock'
-import { createDraft, useProfiles } from '../data/store'
+import { useProfiles } from '../data/store'
+import { api, errorText } from '../api'
 import { Card, PageHeader, Pill } from '../components/ui'
 import PersonPicker from '../components/PersonPicker'
 
@@ -20,11 +21,20 @@ export default function Capture() {
     { mode: 'typed', icon: Keyboard, title: 'Type it in', text: 'For recipes written in an old notebook.' },
   ]
 
-  const start = (mode: RecipeSource) => {
-    if (!chosen) return
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const start = async (mode: RecipeSource) => {
+    if (!chosen || busy) return
     if (mode === 'typed') {
-      const d = createDraft(chosen, 'typed')
-      nav(`/review/${d.id}`)
+      setBusy(true)
+      try {
+        const d = await api.createTypedDraft(chosen.id)
+        nav(`/review/${d.id}`)
+      } catch (e) {
+        setError(errorText(e))
+        setBusy(false)
+      }
     } else {
       nav(`/capture/record?elder=${elder}&mode=${mode}`)
     }
@@ -40,7 +50,7 @@ export default function Capture() {
       <ul className="grid gap-4 sm:grid-cols-3">
         {options.map(({ mode, icon: I, title, text }) => (
           <li key={mode}>
-            <button className="w-full h-full text-left cursor-pointer group" onClick={() => start(mode)}>
+            <button className="w-full h-full text-left cursor-pointer group" onClick={() => void start(mode)} disabled={busy}>
               <Card className="p-6 h-full group-hover:border-link transition-colors">
                 <I className="size-10 text-link mb-4" aria-hidden />
                 <p className="font-display text-2xl font-semibold">{title}</p>
@@ -50,6 +60,7 @@ export default function Capture() {
           </li>
         ))}
       </ul>
+      {error && <p role="alert" className="mt-4 text-rose font-semibold">{error}</p>}
       <Card className="p-5 mt-8 bg-leaf-soft border-transparent">
         <Pill tone="leaf" className="mb-2">Promise</Pill>
         <p>Nothing reaches their memory until someone in the family reviews and approves it.</p>

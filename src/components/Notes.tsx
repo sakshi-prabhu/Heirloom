@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Mic, Square, Trash2 } from 'lucide-react'
 import type { Recipe } from '../data/mock'
-import { addNote, deleteNote, useMe } from '../data/store'
+import { useMe } from '../data/store'
+import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
 import { canListen, listen } from '../lib/speech'
 import { Button, Card, cx } from './ui'
@@ -21,11 +22,20 @@ export default function Notes({ r, elderName, prompt = false }: { r: Recipe; eld
   }, [prompt])
   useEffect(() => () => stop.current?.(), [])
 
-  const save = (e: FormEvent) => {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const save = async (e: FormEvent) => {
     e.preventDefault()
     stop.current?.()
-    addNote(r.id, text)
-    setText('')
+    setBusy(true)
+    setError('')
+    try {
+      await api.addNote(r.id, text)
+      setText('')
+    } catch (err) {
+      setError(errorText(err))
+    }
+    setBusy(false)
   }
 
   // Speak the note instead of typing (hands still floury)
@@ -56,7 +66,7 @@ export default function Notes({ r, elderName, prompt = false }: { r: Recipe; eld
                   {n.on && <span className="block text-sm text-muted">{new Date(n.on + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>}
                 </p>
                 {me && n.byId === me.id && (
-                  <Button variant="ghost" className="min-h-11 px-3" aria-label="Delete my note" onClick={() => confirm('Delete your note?') && deleteNote(r.id, i)}>
+                  <Button variant="ghost" className="min-h-11 px-3" aria-label="Delete my note" onClick={() => confirm('Delete your note?') && void api.deleteNote(r.id, i).catch((err) => setError(errorText(err)))}>
                     <Trash2 className="size-5" />
                   </Button>
                 )}
@@ -67,7 +77,7 @@ export default function Notes({ r, elderName, prompt = false }: { r: Recipe; eld
       )}
 
       {canNote && (
-        <form onSubmit={save} className={cx('rounded-3xl border-2 p-4 sm:p-5', prompt ? 'border-link bg-primary-soft' : 'border-line bg-surface')}>
+        <form onSubmit={(e) => void save(e)} className={cx('rounded-3xl border-2 p-4 sm:p-5', prompt ? 'border-link bg-primary-soft' : 'border-line bg-surface')}>
           <label htmlFor="note" className="block font-semibold mb-2">
             {prompt ? 'How did it turn out? Add your touch' : 'Add your touch'}
           </label>
@@ -80,8 +90,9 @@ export default function Notes({ r, elderName, prompt = false }: { r: Recipe; eld
             placeholder={`"Used less sugar", "Took 10 minutes longer on our stove"…`}
             className="w-full rounded-2xl border-2 border-line bg-surface px-4 py-3 text-base text-ink focus:border-link focus:outline-none"
           />
+          {error && <p role="alert" className="mt-2 text-rose font-semibold">{error}</p>}
           <div className="flex flex-wrap gap-2 mt-3">
-            <Button type="submit" disabled={!text.trim()}>Save under my name</Button>
+            <Button type="submit" disabled={!text.trim() || busy}>{busy ? 'Saving…' : 'Save under my name'}</Button>
             {canListen() && (
               <Button type="button" variant="secondary" onClick={dictate} aria-pressed={dictating}>
                 {dictating ? <Square className="size-5" /> : <Mic className="size-5" />} {dictating ? 'Stop' : 'Say it'}

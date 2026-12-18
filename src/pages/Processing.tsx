@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Check, Loader2 } from 'lucide-react'
 import { type Recipe } from '../data/mock'
-import { createDraft, useProfile } from '../data/store'
+import { useProfile } from '../data/store'
+import { api, errorText } from '../api'
 import { ButtonLink, Card, PageHeader } from '../components/ui'
 import NotFound from './NotFound'
 
 // Flow 1, step 3: what the backend pipeline is doing (mirrors the Step Functions workflow in the PDF).
-// Mocked with timers; ends with a draft that needs family review.
+// Progress comes from api.processRecording (mocked with timers today); ends with a draft that needs family review.
 export default function Processing() {
   const [q] = useSearchParams()
   const p = useProfile(q.get('elder') ?? undefined)
@@ -15,7 +16,8 @@ export default function Processing() {
   const recId = q.get('rec') ?? undefined // the real recording, saved on this device by the Record page
   const [done, setDone] = useState(0)
   const [draft, setDraft] = useState<Recipe>()
-  const made = useRef(false)
+  const [error, setError] = useState('')
+  const started = useRef(false)
 
   const stages = [
     'Uploading the recording',
@@ -24,17 +26,13 @@ export default function Processing() {
     ...(mode === 'video' ? ['Picking a picture for each step'] : []),
   ]
 
+  // Start once (React's dev mode runs effects twice; the ref stops a second draft)
+  const profileId = p?.id
   useEffect(() => {
-    if (!p) return
-    if (done < stages.length) {
-      const t = setTimeout(() => setDone((d) => d + 1), 1300)
-      return () => clearTimeout(t)
-    }
-    if (!made.current) {
-      made.current = true
-      setDraft(createDraft(p, mode, recId))
-    }
-  }, [done, stages.length, p, mode, recId])
+    if (!profileId || started.current) return
+    started.current = true
+    api.processRecording(profileId, mode, recId, setDone).then(setDraft, (e) => setError(errorText(e)))
+  }, [profileId, mode, recId])
 
   if (!p) return <NotFound />
 
@@ -63,6 +61,7 @@ export default function Processing() {
             )
           })}
         </ol>
+        {error && <p role="alert" className="mt-6 text-rose font-semibold">{error}</p>}
         {draft && (
           <div className="mt-8 pt-6 border-t border-line flex flex-col sm:flex-row sm:items-center gap-4">
             <p className="flex-1">

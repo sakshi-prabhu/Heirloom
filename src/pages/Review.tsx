@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Play, Plus, Trash2 } from 'lucide-react'
 import { fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
-import { approveRecipe, deleteRecipe, saveRecipe, useCalibrations, useMe, useProfiles, useRecipe } from '../data/store'
+import { useCalibrations, useMe, useProfiles, useRecipe } from '../data/store'
+import { api, errorText } from '../api'
 import PersonPicker from '../components/PersonPicker'
 import { Button, Card, Pill, cx } from '../components/ui'
 import { SavedRecording } from '../components/media'
@@ -46,6 +47,8 @@ function ReviewForm({ initial }: { initial: Recipe }) {
   const p = profiles.find((x) => x.id === r.profileId) ?? { ...profiles[0], name: 'them' }
   const [saved, setSaved] = useState(false)
   const [tried, setTried] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
   const update = (patch: Partial<Recipe>) => {
     setR((x) => ({ ...x, ...patch }))
@@ -75,20 +78,36 @@ function ReviewForm({ initial }: { initial: Recipe }) {
     steps: renumber(r.steps.filter((x) => x.text.trim())),
   })
 
-  const save = () => {
-    saveRecipe(r)
-    setSaved(true)
+  // Every button waits for the server and shows its error in the "Ready?" card
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    try {
+      await fn()
+    } catch (e) {
+      setError(errorText(e))
+    }
+    setBusy(false)
   }
+  const save = () =>
+    run(async () => {
+      await api.saveRecipe(r)
+      setSaved(true)
+    })
   const approve = () => {
     setTried(true)
     if (problems.length) return
-    approveRecipe(clean())
-    nav(`/recipe/${r.id}`, { state: { justApproved: true } })
+    void run(async () => {
+      await api.approveRecipe(clean())
+      nav(`/recipe/${r.id}`, { state: { justApproved: true } })
+    })
   }
   const discard = () => {
     if (!confirm(`Throw away this draft of ${r.title || 'the recipe'}? This can't be undone.`)) return
-    deleteRecipe(r.id)
-    nav(`/profile/${p.id}`)
+    void run(async () => {
+      await api.deleteRecipe(r.id)
+      nav(`/profile/${p.id}`)
+    })
   }
 
   return (
@@ -247,14 +266,15 @@ function ReviewForm({ initial }: { initial: Recipe }) {
               {problems.map((m) => <li key={m}>{m}</li>)}
             </ul>
           )}
+          {error && <p role="alert" className="mb-4 text-rose font-semibold">{error}</p>}
           <div className="flex flex-wrap gap-3">
-            <Button onClick={approve} className="min-h-14 px-7 text-lg">
+            <Button onClick={approve} disabled={busy} className="min-h-14 px-7 text-lg">
               <Check className="size-6" /> Approve, add to {p.name}'s memory
             </Button>
-            <Button variant="secondary" onClick={save} className="min-h-14">
+            <Button variant="secondary" onClick={() => void save()} disabled={busy} className="min-h-14">
               {saved ? 'Saved' : 'Save draft for later'}
             </Button>
-            <Button variant="ghost" onClick={discard} className="min-h-14 text-rose hover:bg-rose-soft">
+            <Button variant="ghost" onClick={discard} disabled={busy} className="min-h-14 text-rose hover:bg-rose-soft">
               Throw away draft
             </Button>
           </div>

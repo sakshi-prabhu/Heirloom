@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, Plus } from 'lucide-react'
-import { addProfile, useProfiles, type NewPerson } from '../data/store'
+import { useProfiles, type NewPerson } from '../data/store'
+import { api, errorText } from '../api'
 import { Avatar, Button, Card } from './ui'
 
 const field = 'w-full rounded-2xl border-2 border-line bg-surface px-4 min-h-12 text-base text-ink focus:border-link focus:outline-none'
@@ -37,8 +38,8 @@ export default function PersonPicker({ value, onChange, label = 'Whose recipe' }
         <AddPerson
           existing={profiles.map((p) => p.name)}
           onCancel={() => setAdding(false)}
-          onAdd={(n) => {
-            onChange(addProfile(n).id)
+          onAdd={async (n) => {
+            onChange((await api.addProfile(n)).id)
             setAdding(false)
           }}
         />
@@ -48,24 +49,32 @@ export default function PersonPicker({ value, onChange, label = 'Whose recipe' }
 }
 
 // Add a new recipe owner: any family member, not only grandparents.
-function AddPerson({ existing, onAdd, onCancel }: { existing: string[]; onAdd: (n: NewPerson) => void; onCancel: () => void }) {
+function AddPerson({ existing, onAdd, onCancel }: { existing: string[]; onAdd: (n: NewPerson) => Promise<void>; onCancel: () => void }) {
   const [n, setN] = useState<NewPerson>({ name: '', relation: '', lang: '', addressAs: '' })
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const set = (patch: Partial<NewPerson>) => {
     setN((x) => ({ ...x, ...patch }))
     setError('')
   }
-  const submit = (e?: { preventDefault(): void }) => {
+  const submit = async (e?: { preventDefault(): void }) => {
     e?.preventDefault()
+    if (busy) return
     const name = n.name.trim()
     if (!name) return setError('Please write what you call them.')
     if (existing.some((x) => x.toLowerCase() === name.toLowerCase())) return setError(`${name} is already in the list above. Pick them there, or add a different name, e.g. "${name} (Pune)".`)
-    onAdd(n)
+    setBusy(true)
+    try {
+      await onAdd(n)
+    } catch (err) {
+      setError(errorText(err))
+      setBusy(false)
+    }
   }
   // A <div>, not a <form>: this can sit inside other forms (review screen). Enter in a box still submits.
   return (
     <Card className="p-6 mt-4 max-w-3xl">
-      <div onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && submit(e)}>
+      <div onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT' && void submit(e)}>
         <h2 className="text-2xl font-semibold mb-1">Add someone new</h2>
         <p className="text-muted mb-5">Anyone whose cooking you want to keep. Only the first box is needed.</p>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -89,7 +98,7 @@ function AddPerson({ existing, onAdd, onCancel }: { existing: string[]; onAdd: (
         {error && <p id="np-error" role="alert" className="mt-4 text-rose font-semibold">{error}</p>}
         <p className="mt-4 text-sm text-muted">Their voice can be added later, only with their spoken consent.</p>
         <div className="flex flex-wrap gap-3 mt-5">
-          <Button type="button" onClick={() => submit()}><Check className="size-5" /> Add</Button>
+          <Button type="button" disabled={busy} onClick={() => void submit()}><Check className="size-5" /> {busy ? 'Adding…' : 'Add'}</Button>
           <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
         </div>
       </div>
