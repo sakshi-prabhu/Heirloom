@@ -2,24 +2,21 @@ import { useSyncExternalStore } from 'react'
 import {
   recipes as seedRecipes,
   profiles as seedProfiles,
-  family as seedFamily,
-  members as seedMembers,
   calibrations as seedCalibrations,
+  demoAccount,
+  type Account,
   type Calibration,
   type Consent,
-  type Family,
-  type Invite,
-  type Member,
   type Profile,
   type Recipe,
   type RecipeSource,
-  type Role,
 } from './mock'
 import { deleteRecording } from '../lib/media'
 
-// Tiny in-browser store: recipes, the people they belong to, the family, its members and who is signed in.
-// Kept in localStorage, so the installed app keeps its data between launches. "Reset demo data" on the
-// Family page puts the sample kitchen back. The backend (DynamoDB + Cognito) replaces this later.
+// Tiny in-browser store. Each account is one person with their own kitchen: their recipes, elders and measures
+// are saved under their account id ("hl.<account>.recipes"), so two people signing in on one phone never mix.
+// Kept in localStorage, so the installed app keeps its data between launches. The backend (Cognito + DynamoDB)
+// replaces this later.
 const PREFIX = 'hl.'
 function load<T>(key: string, seed: T): T {
   try {
@@ -43,34 +40,56 @@ const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
+const emit = () => listeners.forEach((l) => l())
 
-/** One saved value that components can watch. */
+/** One saved value for the whole device. */
 function slice<T>(key: string, seed: T) {
   let value = load(key, seed)
   return {
     get: () => value,
-    set(next: T) {
+    set(next: T, quiet = false) {
       value = next
       persist(key, next)
-      listeners.forEach((l) => l())
-    },
-    reset() {
-      this.set(seed)
+      if (!quiet) emit()
     },
     use: () => useSyncExternalStore(subscribe, () => value),
   }
 }
 
-const recipes = slice<Recipe[]>('recipes', seedRecipes)
-const people = slice<Profile[]>('profiles', seedProfiles)
-const fam = slice<Family>('family', seedFamily)
-const mems = slice<Member[]>('members', seedMembers)
-const invites = slice<Invite[]>('invites', [])
-const session = slice<string | undefined>('session', undefined) // signed-in member id
-const cals = slice<Calibration[]>('calibrations', seedCalibrations)
+const accounts = slice<Account[]>('accounts', [demoAccount])
+const session = slice<string | undefined>('session', undefined) // signed-in account id
 
-// The old sessionStorage copy (before 2026-12-18) is no longer used
+/** One saved value per account. The demo account starts with the sample kitchen; new accounts start empty. */
+function scoped<T>(key: string, seed: (isDemo: boolean) => T) {
+  const fullKey = () => `${session.get() ?? 'signed-out'}.${key}`
+  const fresh = () => seed(session.get() === demoAccount.id)
+  let value = load(fullKey(), fresh())
+  return {
+    get: () => value,
+    set(next: T) {
+      value = next
+      persist(fullKey(), next)
+      emit()
+    },
+    reload() {
+      value = load(fullKey(), fresh())
+    },
+    reset() {
+      value = fresh()
+      persist(fullKey(), value)
+    },
+    use: () => useSyncExternalStore(subscribe, () => value),
+  }
+}
+
+const recipes = scoped<Recipe[]>('recipes', (demo) => (demo ? seedRecipes : []))
+const people = scoped<Profile[]>('profiles', (demo) => (demo ? seedProfiles : []))
+const cals = scoped<Calibration[]>('calibrations', (demo) => (demo ? seedCalibrations : seedCalibrations.map(({ unit, ml, hint }) => ({ unit, ml, hint }))))
+const perAccount = [recipes, people, cals]
+
+// Data saved by earlier versions (shared family, before 2026-12-18 evening) is no longer used
 try {
+  for (const k of ['recipes', 'profiles', 'family', 'members', 'invites', 'calibrations']) localStorage.removeItem(PREFIX + k)
   for (const k of ['hl.recipes', 'hl.profiles']) sessionStorage.removeItem(k)
 } catch {
   /* ignore */
@@ -104,12 +123,12 @@ export function deleteRecipe(id: string) {
   recipes.set(recipes.get().filter((x) => x.id !== id))
 }
 
-// ── Family notes ("add your touch") ──
+// ── Notes ("add your touch") ──
 export function addNote(recipeId: string, text: string) {
   const r = recipes.get().find((x) => x.id === recipeId)
   const t = text.trim()
   if (!r || !t) return
-  saveRecipe({ ...r, notes: [...r.notes, { by: myName(), byId: me()?.id, on: today(), text: t }] })
+  saveRecipe({ ...r, notes: [...r.notes, { by: myName(), on: today(), text: t }] })
 }
 
 export function deleteNote(recipeId: string, index: number) {
@@ -178,102 +197,52 @@ export function deleteCalibration(unit: string) {
   cals.set(cals.get().filter((x) => x.unit !== unit))
 }
 
-// ── Family, members, sign-in ──
-export const useFamily = fam.use
-export const useMembers = mems.use
-export const useInvites = invites.use
-export const useMe = (): Member | undefined => {
+// ── Account and sign-in ──
+export const useAccount = (): Account | undefined => {
   const id = session.use()
-  return useMembers().find((m) => m.id === id)
+  return accounts.use().find((a) => a.id === id)
 }
-const me = () => mems.get().find((m) => m.id === session.get())
-export const myName = () => me()?.name ?? 'Someone'
+const current = () => accounts.get().find((a) => a.id === session.get())
+export const myName = () => current()?.name ?? 'You'
 
-export const findMemberByPhone = (phone: string) => mems.get().find((m) => m.phone === phone)
+export const findAccountByPhone = (phone: string) => accounts.get().find((a) => a.phone === phone)
 
-export function signIn(memberId: string) {
-  session.set(memberId)
+/** Switch to an account (or none) and load its kitchen. */
+function switchTo(id: string | undefined) {
+  session.set(id, true)
+  perAccount.forEach((x) => x.reload())
+  emit()
 }
-export function signOut() {
-  session.set(undefined)
-}
+export const signIn = (accountId: string) => switchTo(accountId)
+export const signOut = () => switchTo(undefined)
 
-export function renameFamily(name: string) {
-  fam.set({ ...fam.get(), name: name.trim() || fam.get().name })
-}
-
-function addMember(name: string, phone: string, role: Role): Member {
-  const m: Member = {
-    id: uniqueId(`u-${slug(name, 'member')}`, (id) => mems.get().some((x) => x.id === id)),
+/** A new person's own account, with an empty kitchen. */
+export function createAccount(name: string, kitchenName: string, phone: string): Account {
+  const a: Account = {
+    id: uniqueId(`acc-${slug(name, 'me')}`, (id) => accounts.get().some((x) => x.id === id)),
     name: name.trim(),
     phone,
-    role,
-    joinedOn: today(),
+    kitchenName: kitchenName.trim() || `${name.trim()}'s Kitchen`,
+    createdOn: today(),
   }
-  mems.set([...mems.get(), m])
-  return m
+  accounts.set([...accounts.get(), a], true)
+  switchTo(a.id)
+  return a
 }
 
-/** Start a brand-new, empty family kitchen with you as its admin. */
-export function startFamily(familyName: string, yourName: string, phone: string): Member {
-  fam.set({ id: `f-${Date.now().toString(36)}`, name: familyName.trim() })
-  mems.set([])
-  invites.set([])
-  people.set([])
-  recipes.set([])
-  cals.reset() // everyone starts from the usual sizes
-  const m = addMember(yourName, phone, 'admin')
-  signIn(m.id)
-  return m
+export function renameKitchen(name: string) {
+  const id = session.get()
+  if (!name.trim()) return
+  accounts.set(accounts.get().map((a) => (a.id === id ? { ...a, kitchenName: name.trim() } : a)))
 }
 
-export const findInvite = (code: string) => invites.get().find((i) => i.code === code.trim().toUpperCase())
-
-/** Join with an invite code. Returns undefined if the code isn't valid. */
-export function joinFamily(code: string, yourName: string, phone: string): Member | undefined {
-  const inv = findInvite(code)
-  if (!inv) return undefined
-  invites.set(invites.get().filter((i) => i !== inv))
-  const m = addMember(yourName, phone, inv.role)
-  signIn(m.id)
-  return m
-}
-
-export function createInvite(role: Role): Invite {
-  // No 0/O or 1/I: easy to read out over the phone
-  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let code = ''
-  do code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => abc[b % abc.length]).join('')
-  while (findInvite(code))
-  const inv: Invite = { code, role, createdBy: myName(), createdOn: today() }
-  invites.set([inv, ...invites.get()])
-  return inv
-}
-export const cancelInvite = (code: string) => invites.set(invites.get().filter((i) => i.code !== code))
-
-const admins = () => mems.get().filter((m) => m.role === 'admin')
-
-/** Change someone's role. Refuses to leave the family without an admin. */
-export function setRole(memberId: string, role: Role): boolean {
-  const m = mems.get().find((x) => x.id === memberId)
-  if (!m) return false
-  if (m.role === 'admin' && role !== 'admin' && admins().length === 1) return false
-  mems.set(mems.get().map((x) => (x.id === memberId ? { ...x, role } : x)))
-  return true
-}
-
-export function removeMember(memberId: string): boolean {
-  const m = mems.get().find((x) => x.id === memberId)
-  if (!m || m.id === session.get()) return false
-  if (m.role === 'admin' && admins().length === 1) return false
-  mems.set(mems.get().filter((x) => x.id !== memberId))
-  return true
-}
-
-/** Put the sample Sharma kitchen back (keeps you signed in if you are one of its members). */
+/** Put the sample kitchen back in the demo account. */
 export function resetDemo() {
-  for (const s of [recipes, people, fam, mems, invites, cals]) s.reset()
-  if (!me()) session.set(undefined)
+  const others = accounts.get().filter((a) => a.id !== demoAccount.id)
+  accounts.set([demoAccount, ...others], true)
+  if (session.get() === demoAccount.id) perAccount.forEach((x) => x.reset())
+  else for (const k of ['recipes', 'profiles', 'calibrations']) persist(`${demoAccount.id}.${k}`, undefined)
+  emit()
 }
 
 /** What draft the AI pipeline would hand back after processing a recording (mock). */

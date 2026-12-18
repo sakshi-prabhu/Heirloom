@@ -1,7 +1,6 @@
 // Mock data shaped like the planned DynamoDB items (see Heirloom Architecture.pdf, "Data model").
 // Swap these for API calls once the backend exists.
 
-export type Role = 'admin' | 'contributor' | 'listener'
 export type VoiceStatus = 'none' | 'consent-recorded' | 'ready'
 export type RecipeStatus = 'approved' | 'in-review'
 export type RecipeSource = 'video' | 'voice' | 'typed'
@@ -18,12 +17,12 @@ export interface Profile {
   tint: 'primary' | 'leaf' | 'indigo' | 'gold'
 }
 
-// Spoken consent before any voice cloning, or, for elders who have passed away, an admin's confirmation (Remembrance mode).
+// Spoken consent before any voice cloning, or, for elders who have passed away, the account owner's confirmation (Remembrance mode).
 export interface Consent {
   mode: 'spoken' | 'remembrance'
   recordingId?: string // the spoken consent line (on this device for now; S3 later)
   line?: string // what they said
-  confirmedBy: string // the admin who heard it / confirmed the right to use the recordings
+  confirmedBy: string // the account owner, who heard it / confirmed the right to use the recordings
   recordedOn: string // ISO date
 }
 
@@ -43,12 +42,11 @@ export interface Step {
   unsure?: string // the AI flagged this for the family to check
 }
 
-/** A family member's own touch ("used less sugar"). Kept apart from the elder's original, under their name. */
+/** Your own touch ("used less sugar"). Kept apart from the elder's original, under your name. */
 export interface Note {
   by: string
   text: string
   on?: string // ISO date
-  byId?: string // member id, so people can delete their own notes
 }
 
 export interface Recipe {
@@ -59,7 +57,7 @@ export interface Recipe {
   status: RecipeStatus
   source: RecipeSource
   addedBy: string
-  approvedBy?: string // who in the family approved it
+  approvedBy?: string // the owner, after checking the AI's draft
   approvedOn?: string // ISO date
   recordingId?: string // the original video/voice recording (on this device for now; S3 key later)
   tags: string[]
@@ -70,33 +68,17 @@ export interface Recipe {
   notes: Note[]
 }
 
-// ── Family and its members (Cognito users later; each family = a Cognito group) ──
-export interface Family {
+// ── Account: one person, one kitchen (a Cognito user later). Others who want Heirloom make their own account. ──
+export interface Account {
   id: string
   name: string
-}
-export interface Member {
-  id: string
-  name: string // what the family calls them
   phone: string // 10 digits, India (+91)
-  role: Role
-  joinedOn: string // ISO date
-}
-export interface Invite {
-  code: string
-  role: Role
-  createdBy: string // member name
-  createdOn: string
+  kitchenName: string
+  createdOn: string // ISO date
 }
 
-export const family: Family = { id: 'f1', name: 'The Sharma Kitchen' }
-
-// Demo sign-ins, one per role
-export const members: Member[] = [
-  { id: 'u-riya', name: 'Riya', phone: '9876500001', role: 'admin', joinedOn: '2026-11-20' },
-  { id: 'u-arjun', name: 'Arjun', phone: '9876500002', role: 'contributor', joinedOn: '2026-11-22' },
-  { id: 'u-papa', name: 'Papa', phone: '9876500003', role: 'listener', joinedOn: '2026-11-25' },
-]
+/** The sample account with the Sharma kitchen, for trying the app. */
+export const demoAccount: Account = { id: 'demo-riya', name: 'Riya', phone: '9876500001', kitchenName: 'The Sharma Kitchen', createdOn: '2026-11-20' }
 
 export const voiceLabel = {
   ready: { text: 'Voice ready', tone: 'leaf' as const },
@@ -104,13 +86,7 @@ export const voiceLabel = {
   none: { text: 'Text only', tone: 'neutral' as const },
 }
 
-export const roleInfo: Record<Role, { label: string; can: string }> = {
-  admin: { label: 'Admin', can: 'Runs the family: invites people, records voice consent, plus everything a contributor can do.' },
-  contributor: { label: 'Contributor', can: 'Records and types recipes, checks drafts and approves them.' },
-  listener: { label: 'Listener', can: 'Cooks, talks and adds notes. Cannot add or change recipes.' },
-}
-
-// The family's own measures ("ek katori" = this bowl). Stored per family: FAMILY#f1 / CALIB#katori in the PDF.
+// The kitchen's own measures ("ek katori" = this bowl). Stored per account (CALIB#katori).
 export interface Calibration {
   unit: string // what the family says: katori, mutthi, chammach, gilaas…
   ml: number
@@ -128,7 +104,7 @@ export const calibrations: Calibration[] = [
 
 export const profiles: Profile[] = [
   { id: 'dadi', name: 'Dadi', relation: 'Kamla Sharma', lang: 'Hindi · Hinglish', addressAs: 'beta', voiceStatus: 'ready', initials: 'दा', tint: 'primary', consent: { mode: 'spoken', line: 'Main, Kamla Sharma, apni marzi se ijazat deti hoon…', confirmedBy: 'Riya', recordedOn: '2026-11-21' } },
-  { id: 'nani', name: 'Nani', relation: 'Saroj Mehta', lang: 'Punjabi · Hindi', addressAs: 'puttar', voiceStatus: 'consent-recorded', initials: 'ना', tint: 'primary', consent: { mode: 'spoken', line: 'Main, Saroj Mehta, apni marzi se ijazat deti hoon…', confirmedBy: 'Arjun', recordedOn: '2026-12-10' } },
+  { id: 'nani', name: 'Nani', relation: 'Saroj Mehta', lang: 'Punjabi · Hindi', addressAs: 'puttar', voiceStatus: 'consent-recorded', initials: 'ना', tint: 'primary', consent: { mode: 'spoken', line: 'Main, Saroj Mehta, apni marzi se ijazat deti hoon…', confirmedBy: 'Riya', recordedOn: '2026-12-10' } },
   { id: 'bua', name: 'Bua ji', relation: 'Sunita Sharma', lang: 'Hindi · English', addressAs: 'bachche', voiceStatus: 'none', initials: 'बु', tint: 'primary' },
 ]
 
@@ -163,7 +139,7 @@ export const recipes: Recipe[] = [
       { n: 5, text: 'Crumble in the khoya and cardamom, mix well.', clip: [355, 371] },
       { n: 6, text: 'Fry the nuts in a little ghee and add on top.', cue: 'Jab ghee chhodne lage, tab samjho ban gaya', cueEn: 'When the ghee separates, it is done', clip: [402, 431] },
     ],
-    notes: [{ by: 'Riya', byId: 'u-riya', on: '2026-12-01', text: 'Used ¾ katori sugar, still sweet enough.' }],
+    notes: [{ by: 'Riya', on: '2026-12-01', text: 'Used ¾ katori sugar, still sweet enough.' }],
   },
   {
     id: 'til-ladoo',
@@ -172,7 +148,7 @@ export const recipes: Recipe[] = [
     titleEn: 'Sesame jaggery ladoo',
     status: 'approved',
     source: 'voice',
-    addedBy: 'Arjun',
+    addedBy: 'Riya',
     approvedBy: 'Riya',
     approvedOn: '2026-12-02',
     tags: ['winter', 'lohri'],
@@ -197,7 +173,7 @@ export const recipes: Recipe[] = [
     titleEn: 'Yogurt curry with fritters',
     status: 'in-review',
     source: 'video',
-    addedBy: 'Arjun',
+    addedBy: 'Riya',
     tags: ['everyday'],
     minutes: 60,
     serves: '4 people',
@@ -224,7 +200,7 @@ export const recipes: Recipe[] = [
     status: 'approved',
     source: 'video',
     addedBy: 'Riya',
-    approvedBy: 'Arjun',
+    approvedBy: 'Riya',
     approvedOn: '2026-12-09',
     tags: ['winter', 'lohri'],
     minutes: 50,
