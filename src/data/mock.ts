@@ -52,7 +52,39 @@ export interface Recipe {
   notes: { by: string; text: string }[]
 }
 
-export const family = { id: 'f1', name: 'The Sharma Kitchen', you: { name: 'Riya', role: 'admin' as Role } }
+// ── Family and its members (Cognito users later; each family = a Cognito group) ──
+export interface Family {
+  id: string
+  name: string
+}
+export interface Member {
+  id: string
+  name: string // what the family calls them
+  phone: string // 10 digits, India (+91)
+  role: Role
+  joinedOn: string // ISO date
+}
+export interface Invite {
+  code: string
+  role: Role
+  createdBy: string // member name
+  createdOn: string
+}
+
+export const family: Family = { id: 'f1', name: 'The Sharma Kitchen' }
+
+// Demo sign-ins, one per role
+export const members: Member[] = [
+  { id: 'u-riya', name: 'Riya', phone: '9876500001', role: 'admin', joinedOn: '2026-11-20' },
+  { id: 'u-arjun', name: 'Arjun', phone: '9876500002', role: 'contributor', joinedOn: '2026-11-22' },
+  { id: 'u-papa', name: 'Papa', phone: '9876500003', role: 'listener', joinedOn: '2026-11-25' },
+]
+
+export const roleInfo: Record<Role, { label: string; can: string }> = {
+  admin: { label: 'Admin', can: 'Runs the family: invites people, records voice consent, plus everything a contributor can do.' },
+  contributor: { label: 'Contributor', can: 'Records and types recipes, checks drafts and approves them.' },
+  listener: { label: 'Listener', can: 'Cooks, talks and adds notes. Cannot add or change recipes.' },
+}
 
 export const calibrations = [
   { unit: 'katori', label: '1 katori', ml: 180, hint: 'the steel bowl with the dented rim' },

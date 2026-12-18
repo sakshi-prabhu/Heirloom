@@ -1,13 +1,26 @@
 import { useSyncExternalStore } from 'react'
-import { recipes as seedRecipes, profiles as seedProfiles, family, type Profile, type Recipe, type RecipeSource } from './mock'
+import {
+  recipes as seedRecipes,
+  profiles as seedProfiles,
+  family as seedFamily,
+  members as seedMembers,
+  type Family,
+  type Invite,
+  type Member,
+  type Profile,
+  type Recipe,
+  type RecipeSource,
+  type Role,
+} from './mock'
 import { deleteRecording } from '../lib/media'
 
-// Tiny in-browser store for recipes and the people they belong to, so drafts, approvals and
-// newly added people show up on every screen.
-// Kept in sessionStorage: survives a reload, resets in a new tab. The backend (DynamoDB) replaces this later.
+// Tiny in-browser store: recipes, the people they belong to, the family, its members and who is signed in.
+// Kept in localStorage, so the installed app keeps its data between launches. "Reset demo data" on the
+// Family page puts the sample kitchen back. The backend (DynamoDB + Cognito) replaces this later.
+const PREFIX = 'hl.'
 function load<T>(key: string, seed: T): T {
   try {
-    const v = sessionStorage.getItem(key)
+    const v = localStorage.getItem(PREFIX + key)
     return v ? (JSON.parse(v) as T) : seed
   } catch {
     return seed
@@ -15,33 +28,80 @@ function load<T>(key: string, seed: T): T {
 }
 function persist(key: string, value: unknown) {
   try {
-    sessionStorage.setItem(key, JSON.stringify(value))
+    if (value === undefined) localStorage.removeItem(PREFIX + key)
+    else localStorage.setItem(PREFIX + key, JSON.stringify(value))
   } catch {
     /* storage full or blocked: keep it in memory */
   }
 }
 
-let state: Recipe[] = load('hl.recipes', seedRecipes)
-let people: Profile[] = load('hl.profiles', seedProfiles)
 const listeners = new Set<() => void>()
-const emit = () => listeners.forEach((l) => l())
-
-function set(next: Recipe[]) {
-  state = next
-  persist('hl.recipes', state)
-  emit()
-}
-
 const subscribe = (l: () => void) => {
   listeners.add(l)
   return () => listeners.delete(l)
 }
 
-export const useRecipes = () => useSyncExternalStore(subscribe, () => state)
+/** One saved value that components can watch. */
+function slice<T>(key: string, seed: T) {
+  let value = load(key, seed)
+  return {
+    get: () => value,
+    set(next: T) {
+      value = next
+      persist(key, next)
+      listeners.forEach((l) => l())
+    },
+    reset() {
+      this.set(seed)
+    },
+    use: () => useSyncExternalStore(subscribe, () => value),
+  }
+}
+
+const recipes = slice<Recipe[]>('recipes', seedRecipes)
+const people = slice<Profile[]>('profiles', seedProfiles)
+const fam = slice<Family>('family', seedFamily)
+const mems = slice<Member[]>('members', seedMembers)
+const invites = slice<Invite[]>('invites', [])
+const session = slice<string | undefined>('session', undefined) // signed-in member id
+
+// The old sessionStorage copy (before 2026-12-18) is no longer used
+try {
+  for (const k of ['hl.recipes', 'hl.profiles']) sessionStorage.removeItem(k)
+} catch {
+  /* ignore */
+}
+
+const today = () => new Date().toISOString().slice(0, 10)
+const slug = (s: string, fallback: string) =>
+  s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || fallback
+const uniqueId = (base: string, taken: (id: string) => boolean) => {
+  let id = base
+  for (let i = 2; taken(id); i++) id = `${base}-${i}`
+  return id
+}
+
+// ── Recipes ──
+export const useRecipes = recipes.use
 export const useRecipe = (id?: string) => useRecipes().find((r) => r.id === id)
 
+export function saveRecipe(r: Recipe) {
+  const all = recipes.get()
+  recipes.set(all.some((x) => x.id === r.id) ? all.map((x) => (x.id === r.id ? r : x)) : [r, ...all])
+}
+
+export function approveRecipe(r: Recipe) {
+  saveRecipe({ ...r, status: 'approved', approvedBy: myName(), approvedOn: today() })
+}
+
+export function deleteRecipe(id: string) {
+  const rec = recipes.get().find((x) => x.id === id)?.recordingId
+  if (rec) void deleteRecording(rec)
+  recipes.set(recipes.get().filter((x) => x.id !== id))
+}
+
 // ── People (recipe owners) ──
-export const useProfiles = () => useSyncExternalStore(subscribe, () => people)
+export const useProfiles = people.use
 export const useProfile = (id?: string) => useProfiles().find((p) => p.id === id)
 
 export interface NewPerson {
@@ -53,11 +113,8 @@ export interface NewPerson {
 
 export function addProfile(n: NewPerson): Profile {
   const name = n.name.trim()
-  const slug = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'person'
-  let id = slug
-  for (let i = 2; people.some((p) => p.id === id); i++) id = `${slug}-${i}`
   const p: Profile = {
-    id,
+    id: uniqueId(slug(name, 'person'), (id) => people.get().some((x) => x.id === id)),
     name,
     relation: n.relation?.trim() || name,
     lang: n.lang?.trim() || 'Hindi',
@@ -66,30 +123,111 @@ export function addProfile(n: NewPerson): Profile {
     initials: [...name][0]?.toUpperCase() ?? '?',
     tint: 'primary',
   }
-  people = [...people, p]
-  persist('hl.profiles', people)
-  emit()
+  people.set([...people.get(), p])
   return p
 }
 
-export function saveRecipe(r: Recipe) {
-  set(state.some((x) => x.id === r.id) ? state.map((x) => (x.id === r.id ? r : x)) : [r, ...state])
+// ── Family, members, sign-in ──
+export const useFamily = fam.use
+export const useMembers = mems.use
+export const useInvites = invites.use
+export const useMe = (): Member | undefined => {
+  const id = session.use()
+  return useMembers().find((m) => m.id === id)
+}
+const me = () => mems.get().find((m) => m.id === session.get())
+export const myName = () => me()?.name ?? 'Someone'
+
+export const findMemberByPhone = (phone: string) => mems.get().find((m) => m.phone === phone)
+
+export function signIn(memberId: string) {
+  session.set(memberId)
+}
+export function signOut() {
+  session.set(undefined)
 }
 
-export function approveRecipe(r: Recipe) {
-  saveRecipe({ ...r, status: 'approved', approvedBy: family.you.name, approvedOn: new Date().toISOString().slice(0, 10) })
+export function renameFamily(name: string) {
+  fam.set({ ...fam.get(), name: name.trim() || fam.get().name })
 }
 
-export function deleteRecipe(id: string) {
-  const rec = state.find((x) => x.id === id)?.recordingId
-  if (rec) void deleteRecording(rec)
-  set(state.filter((x) => x.id !== id))
+function addMember(name: string, phone: string, role: Role): Member {
+  const m: Member = {
+    id: uniqueId(`u-${slug(name, 'member')}`, (id) => mems.get().some((x) => x.id === id)),
+    name: name.trim(),
+    phone,
+    role,
+    joinedOn: today(),
+  }
+  mems.set([...mems.get(), m])
+  return m
 }
 
-/** What the AI pipeline would hand back after processing a recording (mock). */
+/** Start a brand-new, empty family kitchen with you as its admin. */
+export function startFamily(familyName: string, yourName: string, phone: string): Member {
+  fam.set({ id: `f-${Date.now().toString(36)}`, name: familyName.trim() })
+  mems.set([])
+  invites.set([])
+  people.set([])
+  recipes.set([])
+  const m = addMember(yourName, phone, 'admin')
+  signIn(m.id)
+  return m
+}
+
+export const findInvite = (code: string) => invites.get().find((i) => i.code === code.trim().toUpperCase())
+
+/** Join with an invite code. Returns undefined if the code isn't valid. */
+export function joinFamily(code: string, yourName: string, phone: string): Member | undefined {
+  const inv = findInvite(code)
+  if (!inv) return undefined
+  invites.set(invites.get().filter((i) => i !== inv))
+  const m = addMember(yourName, phone, inv.role)
+  signIn(m.id)
+  return m
+}
+
+export function createInvite(role: Role): Invite {
+  // No 0/O or 1/I: easy to read out over the phone
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  let code = ''
+  do code = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => abc[b % abc.length]).join('')
+  while (findInvite(code))
+  const inv: Invite = { code, role, createdBy: myName(), createdOn: today() }
+  invites.set([inv, ...invites.get()])
+  return inv
+}
+export const cancelInvite = (code: string) => invites.set(invites.get().filter((i) => i.code !== code))
+
+const admins = () => mems.get().filter((m) => m.role === 'admin')
+
+/** Change someone's role. Refuses to leave the family without an admin. */
+export function setRole(memberId: string, role: Role): boolean {
+  const m = mems.get().find((x) => x.id === memberId)
+  if (!m) return false
+  if (m.role === 'admin' && role !== 'admin' && admins().length === 1) return false
+  mems.set(mems.get().map((x) => (x.id === memberId ? { ...x, role } : x)))
+  return true
+}
+
+export function removeMember(memberId: string): boolean {
+  const m = mems.get().find((x) => x.id === memberId)
+  if (!m || m.id === session.get()) return false
+  if (m.role === 'admin' && admins().length === 1) return false
+  mems.set(mems.get().filter((x) => x.id !== memberId))
+  return true
+}
+
+/** Put the sample Sharma kitchen back (keeps you signed in if you are one of its members). */
+export function resetDemo() {
+  for (const s of [recipes, people, fam, mems, invites]) s.reset()
+  if (!me()) session.set(undefined)
+}
+
+/** What draft the AI pipeline would hand back after processing a recording (mock). */
 export function createDraft(p: Profile, source: RecipeSource, recordingId?: string): Recipe {
   const id = `draft-${Date.now().toString(36)}`
-  const base = { id, profileId: p.id, status: 'in-review' as const, source, addedBy: family.you.name, tags: [], notes: [], ...(recordingId && { recordingId }) }
+  const base = { id, profileId: p.id, status: 'in-review' as const, source, addedBy: myName(), tags: [], notes: [], ...(recordingId && { recordingId }) }
   const draft: Recipe =
     source === 'typed'
       ? { ...base, title: '', titleEn: '', minutes: 30, serves: '4 people', ingredients: [{ name: '', qty: '' }], steps: [{ n: 1, text: '' }] }
