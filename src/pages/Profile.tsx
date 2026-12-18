@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { AudioLines, Mic } from 'lucide-react'
 import { voiceLabel } from '../data/mock'
 import { useProfile, useRecipes } from '../data/store'
-import { useCan } from '../data/roles'
 import { Avatar, ButtonLink, Card, Pill } from '../components/ui'
 import RecipeCard from '../components/RecipeCard'
 import NotFound from './NotFound'
@@ -12,7 +11,6 @@ export default function Profile() {
   const { id } = useParams()
   const p = useProfile(id)
   const all = useRecipes()
-  const canAdd = useCan('add')
   if (!p) return <NotFound />
   const list = all.filter((r) => r.profileId === p.id)
 
@@ -41,7 +39,7 @@ export default function Profile() {
       {list.length === 0 ? (
         <Card className="p-8 text-center flex flex-col items-center gap-4">
           <p className="text-muted">No recipes yet. Record {p.name} cooking to add the first one.</p>
-          {canAdd && <ButtonLink to={`/capture?elder=${p.id}`}>Add {p.name}'s first recipe</ButtonLink>}
+          <ButtonLink to={`/capture?elder=${p.id}`}>Add {p.name}'s first recipe</ButtonLink>
         </Card>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

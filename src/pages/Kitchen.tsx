@@ -3,7 +3,6 @@ import { Camera, ImagePlus, Minus, Plus, Ruler, Soup, Trash2, X } from 'lucide-r
 import type { Calibration } from '../data/mock'
 import { useCalibrations } from '../data/store'
 import { api, errorText } from '../api'
-import { useCan } from '../data/roles'
 import { shrinkImage } from '../lib/image'
 import { convert, fmtMl } from '../lib/units'
 import { Button, Card, PageHeader } from '../components/ui'
@@ -24,7 +23,6 @@ const input = 'w-full rounded-2xl border-2 border-line bg-surface px-4 min-h-12 
 
 export default function Kitchen() {
   const cals = useCalibrations()
-  const canEdit = useCan('calibrate')
   const [editing, setEditing] = useState<Calibration | 'new' | null>(null)
 
   if (editing) return <MeasureEditor initial={editing === 'new' ? undefined : editing} taken={cals.map((c) => c.unit)} onDone={() => setEditing(null)} />
@@ -55,28 +53,23 @@ export default function Kitchen() {
                   <p className="text-sm text-muted">
                     {c.setBy ? `Measured by ${c.setBy}${c.setOn ? ` · ${new Date(c.setOn + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}` : 'Usual size, not measured yet'}
                   </p>
-                  {canEdit && (
-                    <Button variant="secondary" className="mt-auto self-start" onClick={() => setEditing(c)}>
-                      <Ruler className="size-5" /> {c.setBy ? 'Measure again' : 'Measure ours'}
-                    </Button>
-                  )}
+                  <Button variant="secondary" className="mt-auto self-start" onClick={() => setEditing(c)}>
+                    <Ruler className="size-5" /> {c.setBy ? 'Measure again' : 'Measure ours'}
+                  </Button>
                 </div>
               </Card>
             </li>
           )
         })}
-        {canEdit && (
-          <li>
-            <button onClick={() => setEditing('new')} className="w-full h-full min-h-48 rounded-3xl border-2 border-dashed border-primary-edge text-link font-semibold text-lg grid place-items-center hover:bg-primary-soft cursor-pointer">
-              <span className="flex flex-col items-center gap-2">
-                <Plus className="size-8" aria-hidden /> Add another measure
-                <span className="text-muted font-normal text-base">gilaas, kadchhi, dibba…</span>
-              </span>
-            </button>
-          </li>
-        )}
+        <li>
+          <button onClick={() => setEditing('new')} className="w-full h-full min-h-48 rounded-3xl border-2 border-dashed border-primary-edge text-link font-semibold text-lg grid place-items-center hover:bg-primary-soft cursor-pointer">
+            <span className="flex flex-col items-center gap-2">
+              <Plus className="size-8" aria-hidden /> Add another measure
+              <span className="text-muted font-normal text-base">gilaas, kadchhi, dibba…</span>
+            </span>
+          </button>
+        </li>
       </ul>
-      {!canEdit && <p className="text-muted mt-6">Only contributors and admins can change the measures.</p>}
     </>
   )
 }

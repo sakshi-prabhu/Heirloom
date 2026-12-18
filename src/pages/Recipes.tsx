@@ -5,26 +5,22 @@ import { useProfiles, useRecipes } from '../data/store'
 import { Avatar, ButtonLink, Card, PageHeader } from '../components/ui'
 import { cx } from '../lib/cx'
 import RecipeCard from '../components/RecipeCard'
-import { useCan } from '../data/roles'
 
-// Every family recipe, grouped by whose it is, with a filter per person.
+// Every recipe in your kitchen, grouped by whose it is, with a filter per person.
 export default function Recipes() {
   const profiles = useProfiles()
   const recipes = useRecipes()
   const [who, setWho] = useState<string>('all')
-  const canAdd = useCan('add')
   const shown = who === 'all' ? profiles : profiles.filter((p) => p.id === who)
   const chip = (active: boolean) =>
     cx('inline-flex items-center rounded-full border-2 px-5 min-h-12 font-semibold cursor-pointer', active ? 'border-link bg-primary-soft text-link' : 'border-line bg-surface hover:border-link')
 
   return (
     <>
-      <PageHeader title="Family recipes" sub={`${recipes.length} recipes from ${profiles.length} people`}>
-        {canAdd && (
-          <ButtonLink to={who === 'all' ? '/capture' : `/capture?elder=${who}`} variant="secondary">
-            <Plus className="size-5" /> Add a recipe
-          </ButtonLink>
-        )}
+      <PageHeader title="Your recipes" sub={`${recipes.length} recipes from ${profiles.length} people`}>
+        <ButtonLink to={who === 'all' ? '/capture' : `/capture?elder=${who}`} variant="secondary">
+          <Plus className="size-5" /> Add a recipe
+        </ButtonLink>
       </PageHeader>
 
       <div className="flex flex-wrap gap-2 mb-8" role="group" aria-label="Show recipes from">
@@ -48,7 +44,7 @@ export default function Recipes() {
               {list.length === 0 ? (
                 <Card className="p-6 flex flex-wrap items-center gap-4">
                   <p className="text-muted flex-1">No recipes from {p.name} yet.</p>
-                  {canAdd && <ButtonLink to={`/capture?elder=${p.id}`}>Add {p.name}'s first recipe</ButtonLink>}
+                  <ButtonLink to={`/capture?elder=${p.id}`}>Add {p.name}'s first recipe</ButtonLink>
                 </Card>
               ) : (
                 <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

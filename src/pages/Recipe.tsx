@@ -3,7 +3,6 @@ import { ChefHat, Play, Clock, Users, ArrowLeft, Mic, ClipboardCheck, BadgeCheck
 import { fmtTime } from '../data/mock'
 import { IngredientList, MeasuresNote } from '../components/Ingredients'
 import { useProfile, useRecipe } from '../data/store'
-import { useCan } from '../data/roles'
 import { ButtonLink, Card, Pill } from '../components/ui'
 import { SavedRecording } from '../components/media'
 import Notes from '../components/Notes'
@@ -14,8 +13,6 @@ export default function Recipe() {
   const r = useRecipe(id)
   const justApproved = (useLocation().state as { justApproved?: boolean } | null)?.justApproved
   const p = useProfile(r?.profileId)
-  const canApprove = useCan('approve')
-  const canCalibrate = useCan('calibrate')
   const cooked = useSearchParams()[0].has('cooked') // arriving from "Done!" in cooking mode
   if (!r || !p) return <NotFound />
 
@@ -33,7 +30,7 @@ export default function Recipe() {
           </Card>
         )}
         {r.status === 'in-review' ? (
-          <Pill tone="gold" className="mb-3">Draft · waiting for family review</Pill>
+          <Pill tone="gold" className="mb-3">Draft · waiting for your review</Pill>
         ) : (
           r.approvedBy && (
             <Pill tone="leaf" className="mb-3">
@@ -50,7 +47,7 @@ export default function Recipe() {
           {r.tags.map((t) => <Pill key={t} tone="primary">{t}</Pill>)}
         </div>
         <div className="flex flex-wrap gap-3 mt-6">
-          {r.status === 'in-review' && canApprove && (
+          {r.status === 'in-review' && (
             <ButtonLink to={`/review/${r.id}`} className="text-lg min-h-14 px-7">
               <ClipboardCheck className="size-6" /> Review now
             </ButtonLink>
@@ -78,7 +75,7 @@ export default function Recipe() {
           <Card className="p-6 lg:sticky lg:top-8">
             <h2 id="ing" className="text-2xl font-semibold mb-4">Ingredients</h2>
             <IngredientList items={r.ingredients} />
-            <MeasuresNote items={r.ingredients} canEdit={canCalibrate} />
+            <MeasuresNote items={r.ingredients} canEdit />
           </Card>
         </section>
 

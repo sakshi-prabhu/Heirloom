@@ -4,7 +4,6 @@ import { ArrowLeft, BadgeCheck, Circle, Flower2, Mic, RotateCcw, ShieldCheck, Sq
 import { fmtTime, voiceLabel, type Profile } from '../data/mock'
 import { useProfile } from '../data/store'
 import { api, errorText } from '../api'
-import { useCan } from '../data/roles'
 import { useRecorder } from '../lib/recorder'
 import { Avatar, Button, Card, Pill } from '../components/ui'
 import { cx } from '../lib/cx'
@@ -12,7 +11,7 @@ import { LevelMeter, MicHelp, Playback, SavedRecording } from '../components/med
 import NotFound from './NotFound'
 
 // Consent before cloning (product principle 2). No voice model is made until the elder says yes in their own words,
-// or, for an elder who has passed away, an admin confirms the family's right to use the recordings (Remembrance mode).
+// or, for an elder who has passed away, the account owner confirms the family's right to use the recordings (Remembrance mode).
 // Revocable at any time.
 
 const PROMISES = [
@@ -31,7 +30,6 @@ export default function Voice() {
 }
 
 function VoicePage({ p }: { p: Profile }) {
-  const isAdmin = useCan('consent')
   const v = voiceLabel[p.voiceStatus]
 
   return (
@@ -47,16 +45,12 @@ function VoicePage({ p }: { p: Profile }) {
         </div>
       </header>
 
-      {p.consent ? <ConsentOnFile p={p} isAdmin={isAdmin} /> : isAdmin ? <GetConsent p={p} /> : (
-        <Card className="p-6 max-w-2xl">
-          <p className="text-lg">{p.name}'s answers are text only for now. A family admin can ask {p.name} for permission to use their voice.</p>
-        </Card>
-      )}
+      {p.consent ? <ConsentOnFile p={p} /> : <GetConsent p={p} />}
     </>
   )
 }
 
-function ConsentOnFile({ p, isAdmin }: { p: Profile; isAdmin: boolean }) {
+function ConsentOnFile({ p }: { p: Profile }) {
   const c = p.consent!
   const date = new Date(c.recordedOn + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
@@ -69,7 +63,7 @@ function ConsentOnFile({ p, isAdmin }: { p: Profile; isAdmin: boolean }) {
         <p className="mt-2">
           {c.mode === 'spoken'
             ? <>{c.confirmedBy} was there and heard {p.name} say it freely.</>
-            : <>{c.confirmedBy}, a family admin, confirmed the family has the right to use {p.name}'s recordings.</>}
+            : <>{c.confirmedBy} confirmed the family has the right to use {p.name}'s recordings.</>}
         </p>
         {c.line && <blockquote className="mt-4 border-l-4 border-leaf pl-4 font-display italic text-lg">"{c.line}"</blockquote>}
         {c.recordingId && (
@@ -92,18 +86,16 @@ function ConsentOnFile({ p, isAdmin }: { p: Profile; isAdmin: boolean }) {
         <Promises />
       </Card>
 
-      {isAdmin && (
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-1">Switch the voice off</h2>
-          <p className="text-muted mb-4">Deletes {p.name}'s voice and this permission. Their recipes stay. Answers go back to text only.</p>
-          <Button
-            variant="secondary"
-            onClick={() => confirm(`Switch off ${p.name}'s voice and delete it? You can ask again later.`) && void api.withdrawConsent(p.id)}
-          >
-            Switch off and delete the voice
-          </Button>
-        </Card>
-      )}
+      <Card className="p-6">
+        <h2 className="text-xl font-semibold mb-1">Switch the voice off</h2>
+        <p className="text-muted mb-4">Deletes {p.name}'s voice and this permission. Their recipes stay. Answers go back to text only.</p>
+        <Button
+          variant="secondary"
+          onClick={() => confirm(`Switch off ${p.name}'s voice and delete it? You can ask again later.`) && void api.withdrawConsent(p.id)}
+        >
+          Switch off and delete the voice
+        </Button>
+      </Card>
     </div>
   )
 }
@@ -159,7 +151,7 @@ function GetConsent({ p }: { p: Profile }) {
         <legend className="text-xl font-semibold mb-3">Who is giving permission?</legend>
         <div className="grid gap-3 sm:grid-cols-2">
           {choice('spoken', `${p.name} will say it`, 'Record them reading or repeating one short line.', Mic)}
-          {choice('remembrance', `${p.name} has passed away`, 'Remembrance mode: an admin confirms the family may use their recordings.', Flower2)}
+          {choice('remembrance', `${p.name} has passed away`, 'Remembrance mode: you confirm the family may use their recordings.', Flower2)}
         </div>
       </fieldset>
 

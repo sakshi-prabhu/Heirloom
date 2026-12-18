@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Play, Plus, Trash2 } from 'lucide-react'
 import { fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
-import { useCalibrations, useMe, useProfiles, useRecipe } from '../data/store'
+import { useAccount, useCalibrations, useProfiles, useRecipe } from '../data/store'
 import { api, errorText } from '../api'
 import PersonPicker from '../components/PersonPicker'
 import { Button, Card, Pill } from '../components/ui'
@@ -10,7 +10,7 @@ import { cx } from '../lib/cx'
 import { SavedRecording } from '../components/media'
 import NotFound from './NotFound'
 
-// Flow 1, step 4: the family checks the AI's draft, fixes it, and approves it.
+// Flow 1, step 4: you check the AI's draft, fixes it, and approves it.
 // "Nothing reaches her memory unapproved." Only approved recipes are used by Talk.
 export default function Review() {
   const { id } = useParams()
@@ -42,7 +42,7 @@ function ReviewForm({ initial }: { initial: Recipe }) {
   const nav = useNavigate()
   const [r, setR] = useState(initial)
   const profiles = useProfiles()
-  const me = useMe()
+  const me = useAccount()
   const calibrations = useCalibrations()
   // Whose recipe it is can still be changed here; fall back to a placeholder if that person is gone
   const p = profiles.find((x) => x.id === r.profileId) ?? { ...profiles[0], name: 'them' }
