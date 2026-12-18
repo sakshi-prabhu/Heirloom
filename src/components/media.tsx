@@ -69,9 +69,9 @@ export function Playback({ src, kind, className = '' }: { src: string; kind: 'au
   )
 }
 
-/** A recording saved on this device (IndexedDB), e.g. the one a draft recipe was made from. */
-export function SavedRecording({ id, className = '' }: { id: string; className?: string }) {
-  const [rec, setRec] = useState<{ url: string; kind: 'audio' | 'video' } | null | 'missing'>(null)
+/** A recording or photo saved on this device (IndexedDB), e.g. the one a draft recipe was made from. */
+export function SavedRecording({ id, className = '', alt = '' }: { id: string; className?: string; alt?: string }) {
+  const [rec, setRec] = useState<{ url: string; kind: 'audio' | 'video' | 'image' } | null | 'missing'>(null)
   useEffect(() => {
     let url = ''
     let alive = true
@@ -89,7 +89,8 @@ export function SavedRecording({ id, className = '' }: { id: string; className?:
     }
   }, [id])
   if (rec === null) return null
-  if (rec === 'missing') return <p className="text-muted">The recording isn't on this device any more.</p>
+  if (rec === 'missing') return <p className="text-muted">{alt ? "The photo isn't on this device any more." : "The recording isn't on this device any more."}</p>
+  if (rec.kind === 'image') return <img src={rec.url} alt={alt} className={className} />
   return <Playback src={rec.url} kind={rec.kind} className={rec.kind === 'video' ? `w-full rounded-2xl bg-ink ${className}` : className} />
 }
 

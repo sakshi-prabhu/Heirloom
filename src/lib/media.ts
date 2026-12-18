@@ -1,4 +1,4 @@
-// Recordings kept on this device, in IndexedDB (sessionStorage can't hold video).
+// Recordings (and calibration photos) kept on this device, in IndexedDB (localStorage can't hold video).
 // Stand-in for S3: later `saveRecording` becomes "upload with a presigned URL" and the id becomes the S3 key.
 
 export interface StoredRecording {
@@ -6,7 +6,7 @@ export interface StoredRecording {
   blob: Blob
   mime: string
   secs: number
-  kind: 'audio' | 'video'
+  kind: 'audio' | 'video' | 'image'
   createdAt: string
 }
 
