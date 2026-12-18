@@ -1,19 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, RotateCcw, X, Play, Mic, MicOff } from 'lucide-react'
+import { ChevronLeft, ChevronRight, RotateCcw, X, Play, Mic, MicOff, ListChecks } from 'lucide-react'
 import { fmtTime, type Step } from '../data/mock'
 import { useProfile, useRecipe } from '../data/store'
 import { canListen, canSpeak, listen, speak, stopSpeaking } from '../lib/speech'
 import { Button, cx } from '../components/ui'
+import { IngredientList, MeasuresNote } from '../components/Ingredients'
 import NotFound from './NotFound'
 
 // Spoken commands, Hinglish and English. Matched on whole words in what the browser heard.
-const COMMANDS: { cmd: 'next' | 'back' | 'repeat'; words: RegExp }[] = [
+const COMMANDS: { cmd: 'next' | 'back' | 'repeat' | 'ingredients'; words: RegExp }[] = [
+  { cmd: 'ingredients', words: /\b(saamaan|saaman|samaan|saman|ingredients)\b/ },
   { cmd: 'repeat', words: /\b(dobara|dubara|phir se|fir se|repeat|again)\b/ },
   { cmd: 'back', words: /\b(peeche|piche|pichhe|peechhe|back|previous|wapas|vapas)\b/ },
   { cmd: 'next', words: /\b(aage|aagey|aagay|age|agla|agle|next|aur batao)\b/ },
 ]
-const LABEL = { next: 'Aage (next)', back: 'Peeche (back)', repeat: 'Dobara (repeat)' }
+const LABEL = { next: 'Aage (next)', back: 'Peeche (back)', repeat: 'Dobara (repeat)', ingredients: 'Saamaan (ingredients)' }
 
 const stepAloud = (s: Step) => [s.text, s.cueEn && `Tip: ${s.cueEn}`].filter(Boolean).join('. ')
 
@@ -29,6 +31,7 @@ export default function Cook() {
   const [voiceMsg, setVoiceMsg] = useState('')
   const [lastCmd, setLastCmd] = useState('')
   const [reading, setReading] = useState(false)
+  const [showIng, setShowIng] = useState(false)
   const stepRef = useRef<Step | undefined>(undefined)
   useEffect(() => {
     stepRef.current = r?.steps[i]
@@ -47,6 +50,7 @@ export default function Cook() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'ArrowRight') setI((x) => Math.min(x + 1, r.steps.length - 1))
       if (e.key === 'ArrowLeft') setI((x) => Math.max(x - 1, 0))
+      if (e.key === 'Escape') setShowIng(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -78,6 +82,7 @@ export default function Cook() {
         if (hit.cmd === 'next') setI((x) => Math.min(x + 1, total - 1))
         if (hit.cmd === 'back') setI((x) => Math.max(x - 1, 0))
         if (hit.cmd === 'repeat') readStep()
+        if (hit.cmd === 'ingredients') setShowIng((v) => !v)
       },
       onError: (kind) => {
         if (kind === 'other') return
@@ -113,6 +118,14 @@ export default function Cook() {
           <p className="text-muted">Step {i + 1} of {r.steps.length}</p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setShowIng(true)}
+            className="inline-flex items-center gap-2 rounded-2xl px-4 min-h-12 font-semibold border-2 bg-surface border-line hover:border-link cursor-pointer"
+          >
+            <ListChecks className="size-5" aria-hidden />
+            <span className="hidden sm:inline">Ingredients</span>
+            <span className="sr-only sm:hidden">Ingredients</span>
+          </button>
           {canListen() && (
             <button
               onClick={() => {
@@ -139,7 +152,7 @@ export default function Cook() {
       {(voiceOn || voiceMsg) && (
         <div className={cx('px-4 sm:px-8 py-2 text-center font-semibold', voiceMsg ? 'bg-rose-soft text-rose' : 'bg-feature text-link')} aria-live="polite">
           {voiceMsg ||
-            (lastCmd ? `Heard: ${lastCmd.split(' · ')[0]}` : 'Say "aage" for next, "peeche" to go back, "dobara" to hear it again')}
+            (lastCmd ? `Heard: ${lastCmd.split(' · ')[0]}` : 'Say "aage" for next, "peeche" to go back, "dobara" to hear it again, "saamaan" for ingredients')}
         </div>
       )}
 
@@ -162,6 +175,29 @@ export default function Cook() {
           </button>
         )}
       </main>
+
+      {showIng && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={() => setShowIng(false)}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ing-title"
+            className="h-full w-full max-w-md bg-surface shadow-card flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-line">
+              <h2 id="ing-title" className="text-2xl font-semibold">Ingredients</h2>
+              <button onClick={() => setShowIng(false)} aria-label="Close ingredients" autoFocus className="min-h-12 min-w-12 grid place-items-center rounded-2xl hover:bg-sunk cursor-pointer">
+                <X className="size-7" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-5">
+              <IngredientList items={r.ingredients} big />
+              <MeasuresNote items={r.ingredients} canEdit={false} />
+            </div>
+          </div>
+        </div>
+      )}
 
       <footer className="grid grid-cols-[1fr_auto_1fr] gap-3 px-4 sm:px-8 py-4 border-t border-line pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button variant="secondary" className="min-h-16 text-lg" disabled={i === 0} onClick={() => setI(i - 1)}>
