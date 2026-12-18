@@ -43,6 +43,14 @@ export interface Step {
   unsure?: string // the AI flagged this for the family to check
 }
 
+/** A family member's own touch ("used less sugar"). Kept apart from the elder's original, under their name. */
+export interface Note {
+  by: string
+  text: string
+  on?: string // ISO date
+  byId?: string // member id, so people can delete their own notes
+}
+
 export interface Recipe {
   id: string
   profileId: string
@@ -59,7 +67,7 @@ export interface Recipe {
   serves: string
   ingredients: Ingredient[]
   steps: Step[]
-  notes: { by: string; text: string }[]
+  notes: Note[]
 }
 
 // ── Family and its members (Cognito users later; each family = a Cognito group) ──
@@ -155,7 +163,7 @@ export const recipes: Recipe[] = [
       { n: 5, text: 'Crumble in the khoya and cardamom, mix well.', clip: [355, 371] },
       { n: 6, text: 'Fry the nuts in a little ghee and add on top.', cue: 'Jab ghee chhodne lage, tab samjho ban gaya', cueEn: 'When the ghee separates, it is done', clip: [402, 431] },
     ],
-    notes: [{ by: 'Riya', text: 'Used ¾ katori sugar, still sweet enough.' }],
+    notes: [{ by: 'Riya', byId: 'u-riya', on: '2026-12-01', text: 'Used ¾ katori sugar, still sweet enough.' }],
   },
   {
     id: 'til-ladoo',

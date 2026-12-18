@@ -104,6 +104,19 @@ export function deleteRecipe(id: string) {
   recipes.set(recipes.get().filter((x) => x.id !== id))
 }
 
+// ── Family notes ("add your touch") ──
+export function addNote(recipeId: string, text: string) {
+  const r = recipes.get().find((x) => x.id === recipeId)
+  const t = text.trim()
+  if (!r || !t) return
+  saveRecipe({ ...r, notes: [...r.notes, { by: myName(), byId: me()?.id, on: today(), text: t }] })
+}
+
+export function deleteNote(recipeId: string, index: number) {
+  const r = recipes.get().find((x) => x.id === recipeId)
+  if (r) saveRecipe({ ...r, notes: r.notes.filter((_, i) => i !== index) })
+}
+
 // ── People (recipe owners) ──
 export const useProfiles = people.use
 export const useProfile = (id?: string) => useProfiles().find((p) => p.id === id)
