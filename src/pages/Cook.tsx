@@ -214,7 +214,7 @@ export default function Cook() {
           <RotateCcw className={cx('size-6', reading && 'animate-spin [animation-duration:2s]')} />
         </Button>
         {last ? (
-          <Link to={`/recipe/${r.id}`} className="inline-flex items-center justify-center rounded-2xl bg-leaf text-surface font-semibold min-h-16 text-lg px-5">
+          <Link to={`/recipe/${r.id}?cooked=1#notes`} className="inline-flex items-center justify-center rounded-2xl bg-leaf text-surface font-semibold min-h-16 text-lg px-5">
             Done!
           </Link>
         ) : (
