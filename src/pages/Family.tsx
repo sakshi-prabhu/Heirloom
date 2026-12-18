@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, Copy, LogOut, MessageCircle, Pencil, RotateCcw, Ruler, Share2, Trash2, UserPlus, X } from 'lucide-react'
-import { roleInfo, type Invite, type Member, type Role } from '../data/mock'
+import { roleInfo, voiceLabel, type Invite, type Member, type Role } from '../data/mock'
 import {
   cancelInvite,
   createInvite,
@@ -13,9 +13,10 @@ import {
   useInvites,
   useMe,
   useMembers,
+  useProfiles,
 } from '../data/store'
 import { useCan } from '../data/roles'
-import { Button, Card, PageHeader, Pill, cx } from '../components/ui'
+import { Avatar, Button, Card, PageHeader, Pill, cx } from '../components/ui'
 
 const roles: Role[] = ['admin', 'contributor', 'listener']
 const roleTone = { admin: 'primary', contributor: 'leaf', listener: 'neutral' } as const
@@ -110,6 +111,8 @@ export default function Family() {
             </Card>
           )}
 
+          <Voices />
+
           <Link to="/kitchen" className="block group">
             <Card className="p-5 flex items-center gap-4 group-hover:border-link">
               <Ruler className="size-8 text-link shrink-0" aria-hidden />
@@ -138,6 +141,29 @@ export default function Family() {
         </aside>
       </div>
     </>
+  )
+}
+
+function Voices() {
+  const profiles = useProfiles()
+  if (!profiles.length) return null
+  return (
+    <Card className="p-5">
+      <h2 className="text-xl font-semibold mb-1">Voices</h2>
+      <p className="text-muted mb-3">Nobody's voice is used without their permission.</p>
+      <ul className="flex flex-col">
+        {profiles.map((p) => (
+          <li key={p.id}>
+            <Link to={`/profile/${p.id}/voice`} className="flex items-center gap-3 min-h-14 rounded-2xl hover:bg-sunk px-2 -mx-2">
+              <span className="[&>div]:size-10 [&>div]:text-base"><Avatar profile={p} /></span>
+              <span className="font-semibold flex-1">{p.name}</span>
+              <Pill tone={voiceLabel[p.voiceStatus].tone}>{voiceLabel[p.voiceStatus].text}</Pill>
+              <ChevronRight className="size-5 text-muted" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
 

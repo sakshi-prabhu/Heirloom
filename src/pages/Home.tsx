@@ -1,15 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Mic, Plus, ChevronRight, CalendarHeart } from 'lucide-react'
 import { useFamily, useMe, useProfiles, useRecipes } from '../data/store'
+import { voiceLabel } from '../data/mock'
 import { useCan } from '../data/roles'
 import { Avatar, ButtonLink, Card, PageHeader, Pill } from '../components/ui'
 import InstallCard from '../components/InstallCard'
 
-const voiceLabel = {
-  ready: { text: 'Voice ready', tone: 'leaf' as const },
-  'consent-recorded': { text: 'Voice being prepared', tone: 'gold' as const },
-  none: { text: 'Text only', tone: 'neutral' as const },
-}
 
 export default function Home() {
   const recipes = useRecipes()

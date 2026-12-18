@@ -1,8 +1,10 @@
 import { useParams } from 'react-router-dom'
-import { Mic } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { AudioLines, Mic } from 'lucide-react'
+import { voiceLabel } from '../data/mock'
 import { useProfile, useRecipes } from '../data/store'
 import { useCan } from '../data/roles'
-import { Avatar, ButtonLink, Card } from '../components/ui'
+import { Avatar, ButtonLink, Card, Pill } from '../components/ui'
 import RecipeCard from '../components/RecipeCard'
 import NotFound from './NotFound'
 
@@ -21,8 +23,14 @@ export default function Profile() {
         <div className="flex-1">
           <h1 className="text-4xl sm:text-5xl font-semibold">{p.name}'s kitchen</h1>
           <p className="text-muted text-lg mt-1">
+            {p.consent?.mode === 'remembrance' && <span className="text-ink">In loving memory · </span>}
             {p.relation} · speaks {p.lang}
           </p>
+          <Link to={`/profile/${p.id}/voice`} className="inline-flex items-center gap-2 mt-3 min-h-11 group">
+            <AudioLines className="size-5 text-link" aria-hidden />
+            <Pill tone={voiceLabel[p.voiceStatus].tone}>{voiceLabel[p.voiceStatus].text}</Pill>
+            <span className="text-link font-semibold group-hover:underline">{p.consent ? 'Voice settings' : 'Set up their voice'}</span>
+          </Link>
         </div>
         <ButtonLink to={`/talk/${p.id}`} className="text-lg min-h-14 px-7">
           <Mic className="size-6" /> Talk to {p.name}
