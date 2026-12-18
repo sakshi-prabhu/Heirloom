@@ -43,6 +43,7 @@ export interface Recipe {
   addedBy: string
   approvedBy?: string // who in the family approved it
   approvedOn?: string // ISO date
+  recordingId?: string // the original video/voice recording (on this device for now; S3 key later)
   tags: string[]
   minutes: number
   serves: string

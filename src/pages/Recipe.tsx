@@ -3,6 +3,7 @@ import { ChefHat, Play, Clock, Users, ArrowLeft, Mic, ClipboardCheck, BadgeCheck
 import { calibrations, fmtTime } from '../data/mock'
 import { useProfile, useRecipe } from '../data/store'
 import { ButtonLink, Card, Pill } from '../components/ui'
+import { SavedRecording } from '../components/media'
 import NotFound from './NotFound'
 
 export default function Recipe() {
@@ -58,6 +59,13 @@ export default function Recipe() {
           )}
         </div>
       </header>
+
+      {r.recordingId && (
+        <Card className="p-6 mb-8 max-w-3xl">
+          <h2 className="text-2xl font-semibold mb-3">{p.name}'s original recording</h2>
+          <SavedRecording id={r.recordingId} />
+        </Card>
+      )}
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,20rem)_1fr]">
         <section aria-labelledby="ing">

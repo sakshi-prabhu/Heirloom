@@ -12,6 +12,7 @@ export default function Processing() {
   const [q] = useSearchParams()
   const p = useProfile(q.get('elder') ?? undefined)
   const mode = q.get('mode') === 'voice' ? 'voice' : 'video'
+  const recId = q.get('rec') ?? undefined // the real recording, saved on this device by the Record page
   const [done, setDone] = useState(0)
   const [draft, setDraft] = useState<Recipe>()
   const made = useRef(false)
@@ -31,9 +32,9 @@ export default function Processing() {
     }
     if (!made.current) {
       made.current = true
-      setDraft(createDraft(p, mode))
+      setDraft(createDraft(p, mode, recId))
     }
-  }, [done, stages.length, p, mode])
+  }, [done, stages.length, p, mode, recId])
 
   if (!p) return <NotFound />
 

@@ -5,6 +5,7 @@ import { calibrations, family, fmtTime, type Ingredient, type Recipe, type Step 
 import { approveRecipe, deleteRecipe, saveRecipe, useProfiles, useRecipe } from '../data/store'
 import PersonPicker from '../components/PersonPicker'
 import { Button, Card, Pill, cx } from '../components/ui'
+import { SavedRecording } from '../components/media'
 import NotFound from './NotFound'
 
 // Flow 1, step 4: the family checks the AI's draft, fixes it, and approves it.
@@ -103,6 +104,14 @@ function ReviewForm({ initial }: { initial: Recipe }) {
             : 'The AI wrote this from the recording. Fix anything that is wrong, then approve it. The original recording is never changed.'}
         </p>
       </header>
+
+      {r.recordingId && (
+        <Card className="p-6 mb-6 max-w-3xl">
+          <h2 className="text-2xl font-semibold mb-1">The recording</h2>
+          <p className="text-muted mb-4">Play it while you check the lines below.</p>
+          <SavedRecording id={r.recordingId} />
+        </Card>
+      )}
 
       <Card className="p-6 mb-6 max-w-3xl">
         <h2 className="text-2xl font-semibold mb-1">Whose recipe is this?</h2>

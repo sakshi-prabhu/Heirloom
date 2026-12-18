@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { recipes as seedRecipes, profiles as seedProfiles, family, type Profile, type Recipe, type RecipeSource } from './mock'
+import { deleteRecording } from '../lib/media'
 
 // Tiny in-browser store for recipes and the people they belong to, so drafts, approvals and
 // newly added people show up on every screen.
@@ -80,13 +81,15 @@ export function approveRecipe(r: Recipe) {
 }
 
 export function deleteRecipe(id: string) {
+  const rec = state.find((x) => x.id === id)?.recordingId
+  if (rec) void deleteRecording(rec)
   set(state.filter((x) => x.id !== id))
 }
 
 /** What the AI pipeline would hand back after processing a recording (mock). */
-export function createDraft(p: Profile, source: RecipeSource): Recipe {
+export function createDraft(p: Profile, source: RecipeSource, recordingId?: string): Recipe {
   const id = `draft-${Date.now().toString(36)}`
-  const base = { id, profileId: p.id, status: 'in-review' as const, source, addedBy: family.you.name, tags: [], notes: [] }
+  const base = { id, profileId: p.id, status: 'in-review' as const, source, addedBy: family.you.name, tags: [], notes: [], ...(recordingId && { recordingId }) }
   const draft: Recipe =
     source === 'typed'
       ? { ...base, title: '', titleEn: '', minutes: 30, serves: '4 people', ingredients: [{ name: '', qty: '' }], steps: [{ n: 1, text: '' }] }
