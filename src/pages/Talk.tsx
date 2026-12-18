@@ -132,9 +132,22 @@ export default function Talk() {
         <Avatar profile={p} size="lg" />
         <div>
           <h1 className="text-3xl font-semibold">Talk to {p.name}</h1>
-          <p className="text-muted">She answers only from what she taught. Speak in Hindi, English or both.</p>
+          <p className="text-muted">{p.name} answers only from what they taught. Speak in Hindi, English or both.</p>
         </div>
       </div>
+
+      {p.voiceStatus !== 'ready' && (
+        <p className="rounded-2xl bg-sunk px-4 py-3">
+          {p.voiceStatus === 'none' ? (
+            <>
+              Answers are text only: {p.name} hasn't given permission to use their voice.{' '}
+              <Link to={`/profile/${p.id}/voice`} className="text-link font-semibold underline">Ask {p.name}</Link>
+            </>
+          ) : (
+            <>{p.name}'s voice is being prepared. Answers are text until it's ready.</>
+          )}
+        </p>
+      )}
 
       <div aria-live="polite" className="flex-1 flex flex-col gap-4 py-4">
         {msgs.length === 0 && (
@@ -161,7 +174,7 @@ export default function Talk() {
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className="font-semibold">{m.from === 'narrator' ? 'Narrator' : p.name}</span>
                 {m.rung && <RungBadge rung={m.rung} />}
-                {m.from === 'elder' && <Pill className="text-xs">AI voice</Pill>}
+                {m.from === 'elder' && <Pill className="text-xs">{p.voiceStatus === 'ready' ? 'AI voice' : 'Text only'}</Pill>}
               </div>
               <p className={cx('text-lg', m.from === 'elder' && 'font-display')}>{m.text}</p>
               {m.sub && <p className="text-muted mt-1">{m.sub}</p>}
