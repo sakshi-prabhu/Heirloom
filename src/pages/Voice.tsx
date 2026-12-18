@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BadgeCheck, Circle, Flower2, Mic, RotateCcw, ShieldCheck, Square } from 'lucide-react'
 import { fmtTime, voiceLabel, type Profile } from '../data/mock'
-import { recordConsent, useProfile, withdrawConsent } from '../data/store'
+import { useProfile } from '../data/store'
+import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
-import { saveRecording } from '../lib/media'
 import { useRecorder } from '../lib/recorder'
 import { Avatar, Button, Card, Pill, cx } from '../components/ui'
 import { LevelMeter, MicHelp, Playback, SavedRecording } from '../components/media'
@@ -97,7 +97,7 @@ function ConsentOnFile({ p, isAdmin }: { p: Profile; isAdmin: boolean }) {
           <p className="text-muted mb-4">Deletes {p.name}'s voice and this permission. Their recipes stay. Answers go back to text only.</p>
           <Button
             variant="secondary"
-            onClick={() => confirm(`Switch off ${p.name}'s voice and delete it? You can ask again later.`) && withdrawConsent(p.id)}
+            onClick={() => confirm(`Switch off ${p.name}'s voice and delete it? You can ask again later.`) && void api.withdrawConsent(p.id)}
           >
             Switch off and delete the voice
           </Button>
@@ -185,12 +185,12 @@ function SpokenConsent({ p }: { p: Profile }) {
     setSaving(true)
     try {
       const { blob, mime, secs } = rec.result
-      const recordingId = await saveRecording({ blob, mime, secs, kind: 'audio' })
+      const recordingId = await api.uploadMedia(blob, { mime, secs, kind: 'audio' })
+      await api.recordConsent(p.id, { mode: 'spoken', recordingId, line })
       rec.close()
-      recordConsent(p.id, { mode: 'spoken', recordingId, line })
-    } catch {
+    } catch (e) {
       setSaving(false)
-      setError("Couldn't save the recording on this phone. Free some space and try again.")
+      setError(errorText(e))
     }
   }
 
@@ -258,7 +258,9 @@ function RemembranceConsent({ p }: { p: Profile }) {
   const save = () => {
     if (!right || !family) return setError('Please tick both boxes.')
     if (sign.trim().length < 2) return setError('Type your full name to sign.')
-    recordConsent(p.id, { mode: 'remembrance', line: `Confirmed by ${sign.trim()}, for the family, in memory of ${p.relation || p.name}.` })
+    api
+      .recordConsent(p.id, { mode: 'remembrance', line: `Confirmed by ${sign.trim()}, for the family, in memory of ${p.relation || p.name}.` })
+      .catch((e) => setError(errorText(e)))
   }
   const box = (checked: boolean, set: (v: boolean) => void, text: string) => (
     <label className="flex gap-3 items-start cursor-pointer">

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Camera, ImagePlus, Minus, Plus, Ruler, Soup, Trash2, X } from 'lucide-react'
 import type { Calibration } from '../data/mock'
-import { deleteCalibration, saveCalibration, useCalibrations } from '../data/store'
+import { useCalibrations } from '../data/store'
+import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
-import { saveRecording } from '../lib/media'
 import { shrinkImage } from '../lib/image'
 import { convert, fmtMl } from '../lib/units'
 import { Button, Card, PageHeader, cx } from '../components/ui'
@@ -118,14 +118,22 @@ function MeasureEditor({ initial, taken, onDone }: { initial?: Calibration; take
     if (isNew && taken.includes(u)) return setError(`"${u}" is already on the list. Measure that one again instead.`)
     if (!(ml >= 1 && ml <= 3000)) return setError('That size looks wrong. It should be between 1 ml and 3 litres.')
     setSaving(true)
+    setError('')
     let photoId = keepOldPhoto ? initial?.photoId : undefined
     try {
-      if (photo) photoId = await saveRecording({ blob: photo.blob, mime: photo.blob.type || 'image/jpeg', secs: 0, kind: 'image' })
+      if (photo) photoId = await api.uploadMedia(photo.blob, { mime: photo.blob.type || 'image/jpeg', secs: 0, kind: 'image' })
     } catch {
-      setError("Couldn't keep the photo on this phone (storage full?). Saving the size without it.")
+      setSaving(false)
+      setPhoto(null)
+      return setError("Couldn't keep the photo on this phone (storage full?). Remove it or try another, then save again.")
     }
-    saveCalibration({ unit: u, ml, hint: hint.trim(), photoId }, initial?.unit ?? u)
-    onDone()
+    try {
+      await api.saveCalibration({ unit: u, ml, hint: hint.trim(), photoId }, initial?.unit ?? u)
+      onDone()
+    } catch (err) {
+      setSaving(false)
+      setError(errorText(err))
+    }
   }
 
   const result = convert('1', name, [{ unit: name, ml, hint: '' }])?.text.replace('≈', '=') ?? `= ${fmtMl(ml)}`
@@ -139,7 +147,7 @@ function MeasureEditor({ initial, taken, onDone }: { initial?: Calibration; take
   )
 
   return (
-    <form onSubmit={save} noValidate className="max-w-2xl">
+    <form onSubmit={(e) => void save(e)} noValidate className="max-w-2xl">
       <div className="flex items-start justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl sm:text-4xl font-semibold">{isNew ? 'Add a measure' : `Measure your ${initial.unit}`}</h1>
@@ -238,10 +246,10 @@ function MeasureEditor({ initial, taken, onDone }: { initial?: Calibration; take
               type="button"
               variant="ghost"
               className="min-h-14 ml-auto"
+              disabled={saving}
               onClick={() => {
                 if (!confirm(`Remove "${initial.unit}" from the kitchen measures?`)) return
-                deleteCalibration(initial.unit)
-                onDone()
+                api.deleteCalibration(initial.unit).then(onDone, (err) => setError(errorText(err)))
               }}
             >
               <Trash2 className="size-5" /> Remove

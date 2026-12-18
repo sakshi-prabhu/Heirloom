@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { MicOff, RefreshCw } from 'lucide-react'
-import { getRecording } from '../lib/media'
+import { api } from '../api'
 import type { RecState } from '../lib/recorder'
 import { Button, Card } from './ui'
 
@@ -73,19 +73,20 @@ export function Playback({ src, kind, className = '' }: { src: string; kind: 'au
 export function SavedRecording({ id, className = '', alt = '' }: { id: string; className?: string; alt?: string }) {
   const [rec, setRec] = useState<{ url: string; kind: 'audio' | 'video' | 'image' } | null | 'missing'>(null)
   useEffect(() => {
-    let url = ''
+    let release: (() => void) | undefined
     let alive = true
-    getRecording(id)
-      .then((r) => {
-        if (!alive) return
-        if (!r) return setRec('missing')
-        url = URL.createObjectURL(r.blob)
-        setRec({ url, kind: r.kind })
+    api
+      .getMedia(id)
+      .then((m) => {
+        if (!m) return alive && setRec('missing')
+        if (!alive) return m.release()
+        release = m.release
+        setRec({ url: m.url, kind: m.kind })
       })
       .catch(() => alive && setRec('missing'))
     return () => {
       alive = false
-      if (url) URL.revokeObjectURL(url)
+      release?.()
     }
   }, [id])
   if (rec === null) return null

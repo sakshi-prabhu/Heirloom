@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, Globe, Loader2, Mic, Pause, Play, Square } from 'lucide-react'
 import { useProfile } from '../data/store'
-import { fmtTime, getRecipe, matchTurn, talkScript, webAnswer, type Rung, type ScriptedTurn } from '../data/mock'
+import { fmtTime, getRecipe, talkScript, type Rung } from '../data/mock'
+import { api, errorText } from '../api'
 import { useRecorder } from '../lib/recorder'
 import { canListen, listen } from '../lib/speech'
 import { Avatar, Button, Pill, RungBadge, cx } from '../components/ui'
@@ -17,12 +18,13 @@ interface Msg {
   source?: { recipeId: string; step: number }
   offerWeb?: boolean
   voice?: { url: string; secs: number } // your recorded question
+  asked?: string // the question this answers (for "look it up")
 }
 
 const MAX_QUESTION_SECS = 30
 
 // The mic is REAL: your question is recorded (MediaRecorder) and, where the browser can, written out live
-// (Web Speech API). The replies are still the scripted demo from mock.ts, picked by keywords.
+// (Web Speech API). Answers come from api.ask: today the scripted demo, picked by keywords (api/mock.ts).
 // Later: WebSocket → Transcribe streaming → persona agent over approved recipes → cloned voice.
 export default function Talk() {
   const { id } = useParams()
@@ -30,7 +32,6 @@ export default function Talk() {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [phase, setPhase] = useState<'idle' | 'listening' | 'thinking'>('idle')
   const [heard, setHeard] = useState('')
-  const [turn, setTurn] = useState(0)
   const endRef = useRef<HTMLDivElement>(null)
   // Stopped by itself (time limit, or the mic was cut off): treat it like tapping stop
   const rec = useRecorder('audio', { maxSecs: MAX_QUESTION_SECS, onAutoStop: () => void endTalkRef.current?.() })
@@ -44,13 +45,21 @@ export default function Talk() {
   // Free the recorded questions when leaving the page
   useEffect(() => () => urls.current.forEach((u) => URL.revokeObjectURL(u)), [])
 
-  const reply = useCallback((t: ScriptedTurn) => {
-    setPhase('thinking')
-    setTimeout(() => {
-      setMsgs((m) => [...m, { from: 'elder', text: t.reply, sub: t.replyEn, rung: t.rung, source: t.source, offerWeb: t.offerWeb }])
+  // Empty question = the browser couldn't write down the words; the demo then walks through its answers in order
+  const reply = useCallback(
+    async (question: string) => {
+      if (!id) return
+      setPhase('thinking')
+      try {
+        const a = await api.ask(id, question)
+        setMsgs((m) => [...m, { from: 'elder', text: a.reply, sub: a.replyEn, rung: a.rung, source: a.source, offerWeb: a.offerWeb, asked: question }])
+      } catch (e) {
+        setMsgs((m) => [...m, { from: 'narrator', text: errorText(e, "Couldn't get an answer just now. Please ask again.") }])
+      }
       setPhase('idle')
-    }, 700)
-  }, [])
+    },
+    [id],
+  )
 
   const endTalk = useCallback(async () => {
     setPhase('thinking')
@@ -67,13 +76,8 @@ export default function Talk() {
     }
     if (!text && !voice) return setPhase('idle')
     setMsgs((m) => [...m, { from: 'you', text, voice }])
-    // No words (browser can't transcribe, or it missed them): carry on with the demo script in order
-    if (text) reply(matchTurn(text))
-    else {
-      reply(talkScript[turn % talkScript.length])
-      setTurn((x) => x + 1)
-    }
-  }, [rec, reply, turn])
+    await reply(text)
+  }, [rec, reply])
 
   useEffect(() => {
     endTalkRef.current = endTalk
@@ -107,19 +111,24 @@ export default function Talk() {
     else if (phase === 'listening') void endTalk()
   }
 
-  const ask = (i: number) => {
+  // Suggested questions (chips)
+  const ask = (question: string) => {
     if (phase !== 'idle') return
-    const t = talkScript[i % talkScript.length]
-    setMsgs((m) => [...m, { from: 'you', text: t.ask }])
-    reply(t)
-    setTurn(i + 1)
+    setMsgs((m) => [...m, { from: 'you', text: question }])
+    void reply(question)
   }
 
-  const acceptWeb = (idx: number) => {
-    setMsgs((m) => [
-      ...m.map((x, i) => (i === idx ? { ...x, offerWeb: false } : x)),
-      { from: 'narrator', text: webAnswer.reply, rung: 'narrator' },
-    ])
+  const acceptWeb = async (idx: number) => {
+    const question = msgs[idx]?.asked ?? ''
+    setMsgs((m) => m.map((x, i) => (i === idx ? { ...x, offerWeb: false } : x)))
+    setPhase('thinking')
+    try {
+      const a = await api.lookUp(p.id, question)
+      setMsgs((m) => [...m, { from: 'narrator', text: a.reply, rung: a.rung }])
+    } catch (e) {
+      setMsgs((m) => [...m, { from: 'narrator', text: errorText(e) }])
+    }
+    setPhase('idle')
   }
 
   return (
@@ -188,7 +197,7 @@ export default function Talk() {
               )}
               {m.offerWeb && (
                 <div className="flex flex-wrap gap-2 mt-3">
-                  <Button onClick={() => acceptWeb(i)}>
+                  <Button onClick={() => void acceptWeb(i)} disabled={phase !== 'idle'}>
                     <Globe className="size-5" /> Yes, look it up
                   </Button>
                   <Button variant="secondary" onClick={() => setMsgs((x) => x.map((y, j) => (j === i ? { ...y, offerWeb: false } : y)))}>
@@ -196,7 +205,7 @@ export default function Talk() {
                   </Button>
                 </div>
               )}
-              {m.from === 'narrator' && <p className="text-sm text-indigo mt-2">Not {p.name}'s recipe. Save it only if a family member confirms.</p>}
+              {m.rung === 'narrator' && <p className="text-sm text-indigo mt-2">Not {p.name}'s recipe. Save it only if a family member confirms.</p>}
             </div>
           ),
         )}
@@ -213,7 +222,7 @@ export default function Talk() {
         {/* One scrollable row on phones so the chips never cover the chat */}
         <div className="flex gap-2 w-full overflow-x-auto pb-1 sm:flex-wrap sm:justify-center sm:overflow-visible">
           {talkScript.map((t, i) => (
-            <button key={i} onClick={() => ask(i)} disabled={phase !== 'idle'} className="shrink-0 disabled:opacity-50 rounded-full bg-surface border border-line px-4 min-h-11 text-sm font-semibold hover:border-link cursor-pointer">
+            <button key={i} onClick={() => ask(t.ask)} disabled={phase !== 'idle'} className="shrink-0 disabled:opacity-50 rounded-full bg-surface border border-line px-4 min-h-11 text-sm font-semibold hover:border-link cursor-pointer">
               {t.ask}
             </button>
           ))}
