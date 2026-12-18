@@ -1,6 +1,7 @@
 import { NavLink, Outlet, Link } from 'react-router-dom'
 import { BookOpen, Home, Mic, Soup } from 'lucide-react'
 import { cx } from './ui'
+import OfflineBanner from './OfflineBanner'
 
 const nav = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -47,6 +48,7 @@ export default function AppShell() {
       </header>
 
       <main className="px-4 sm:px-8 lg:px-12 py-6 lg:py-10 pb-32 lg:pb-12 max-w-6xl w-full">
+        <OfflineBanner />
         <Outlet />
       </main>
 

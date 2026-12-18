@@ -3,6 +3,7 @@ import { Mic, Plus, ChevronRight, CalendarHeart } from 'lucide-react'
 import { family } from '../data/mock'
 import { useProfiles, useRecipes } from '../data/store'
 import { Avatar, ButtonLink, Card, PageHeader, Pill } from '../components/ui'
+import InstallCard from '../components/InstallCard'
 
 const voiceLabel = {
   ready: { text: 'Voice ready', tone: 'leaf' as const },
@@ -20,6 +21,8 @@ export default function Home() {
           <Plus className="size-5" /> Add a recipe
         </ButtonLink>
       </PageHeader>
+
+      <InstallCard />
 
       {/* Festival nudge (EventBridge Scheduler in v2) */}
       <Card className="p-5 sm:p-6 mb-8 bg-feature border-transparent flex flex-col sm:flex-row sm:items-center gap-4">
