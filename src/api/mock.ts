@@ -1,4 +1,4 @@
-import { matchTurn, talkScript, webAnswer } from '../data/mock'
+import { demoAccount, matchTurn, talkScript, webAnswer } from '../data/mock'
 import * as store from '../data/store'
 import { getRecording, saveRecording } from '../lib/media'
 import { ApiError, type Answer, type HeirloomApi } from './types'
@@ -22,29 +22,13 @@ export const mockApi: HeirloomApi = {
   async verifyCode(phone, code) {
     await wait(300)
     if (!/^\d{6}$/.test(code)) throw new ApiError('invalid-code', 'The code has 6 digits.')
-    const member = store.findMemberByPhone(phone)
-    if (member) store.signIn(member.id)
-    return { member }
+    const account = store.findAccountByPhone(phone)
+    if (account) store.signIn(account.id)
+    return { account }
   },
-  async joinFamily(inviteCode, name, phone) {
-    await wait()
-    const m = store.joinFamily(inviteCode, name, phone)
-    if (!m) throw new ApiError('invite-not-found')
-    return m
-  },
-  startFamily: (familyName, name, phone) => ok(() => store.startFamily(familyName, name, phone)),
+  createAccount: (name, kitchenName, phone) => ok(() => store.createAccount(name, kitchenName, phone)),
   signOut: () => ok(store.signOut, 0),
-  renameFamily: (name) => ok(() => store.renameFamily(name)),
-  createInvite: (role) => ok(() => store.createInvite(role)),
-  cancelInvite: (code) => ok(() => store.cancelInvite(code)),
-  async setRole(memberId, role) {
-    await wait()
-    if (!store.setRole(memberId, role)) throw new ApiError('last-admin')
-  },
-  async removeMember(memberId) {
-    await wait()
-    if (!store.removeMember(memberId)) throw new ApiError('last-admin')
-  },
+  renameKitchen: (name) => ok(() => store.renameKitchen(name)),
 
   addProfile: (p) => ok(() => store.addProfile(p)),
 
@@ -105,11 +89,11 @@ export const mockApi: HeirloomApi = {
   withdrawConsent: (profileId) => ok(() => store.withdrawConsent(profileId)),
 
   demo: {
-    async signInAs(phone) {
+    async signIn() {
       await wait(0)
-      const m = store.findMemberByPhone(phone)
-      if (m) store.signIn(m.id)
-      return m
+      if (!store.findAccountByPhone(demoAccount.phone)) store.resetDemo()
+      store.signIn(demoAccount.id)
+      return demoAccount
     },
     reset: () => ok(store.resetDemo),
   },

@@ -1,23 +1,20 @@
-import type { Calibration, Consent, Invite, Member, Profile, Recipe, RecipeSource, Role, Rung } from '../data/mock'
+import type { Account, Calibration, Consent, Profile, Recipe, RecipeSource, Rung } from '../data/mock'
 import type { NewPerson } from '../data/store'
 
 // The contract between the app and its backend. Pages call `api.*` for every change; they read data through
 // the store hooks (useRecipes, useMe…), which act as the local cache the backend keeps filled.
 //
 // Backend mapping (Heirloom Architecture.pdf):
-//   auth / family   → Cognito (phone OTP; one group per family; roles admin/contributor/listener)
-//   recipes, notes, people, measures, consent → API Gateway REST → Lambda → DynamoDB (FAMILY#… partition)
+//   sign-in, account → Cognito (phone OTP; one user = one kitchen, no sharing)
+//   recipes, notes, people, measures, consent → API Gateway REST → Lambda → DynamoDB (partitioned by account)
 //   uploadMedia / getMedia → presigned S3 PUT / GET
 //   processRecording→ Step Functions (Transcribe → Bedrock extract → key frames), progress over WebSocket
 //   ask / lookUp    → API Gateway WebSocket → persona agent (Bedrock) over S3 Vectors → voice (SageMaker)
 
-export type ApiErrorCode = 'invalid-code' | 'invite-not-found' | 'last-admin' | 'not-allowed' | 'not-found' | 'storage' | 'network'
+export type ApiErrorCode = 'invalid-code' | 'not-found' | 'storage' | 'network'
 
 const MESSAGES: Record<ApiErrorCode, string> = {
   'invalid-code': "That code isn't right. Check the SMS and try again.",
-  'invite-not-found': "That invite code isn't right, or it was already used. Ask for a new one.",
-  'last-admin': 'The family needs at least one admin.',
-  'not-allowed': "Your role doesn't allow that. Ask an admin.",
   'not-found': "We couldn't find that. It may have been deleted.",
   storage: "Couldn't save it on this phone. It may be full.",
   network: 'No internet. Please try again when you are online.',
@@ -51,20 +48,15 @@ export interface MediaMeta {
 }
 
 export interface HeirloomApi {
-  // ── Sign-in and family ──
+  // ── Sign-in and account (one person, one kitchen) ──
   /** Text a one-time code to +91 phone. */
   sendCode(phone: string): Promise<void>
-  /** Check the code. Signs in and returns the member if the number is known; `member: undefined` = new number. */
-  verifyCode(phone: string, code: string): Promise<{ member?: Member }>
-  joinFamily(inviteCode: string, name: string, phone: string): Promise<Member>
-  startFamily(familyName: string, name: string, phone: string): Promise<Member>
+  /** Check the code. Signs in and returns the account if the number is known; `account: undefined` = new number. */
+  verifyCode(phone: string, code: string): Promise<{ account?: Account }>
+  /** A new number: make their own account with an empty kitchen, and sign in. */
+  createAccount(name: string, kitchenName: string, phone: string): Promise<Account>
   signOut(): Promise<void>
-  renameFamily(name: string): Promise<void>
-  createInvite(role: Role): Promise<Invite>
-  cancelInvite(code: string): Promise<void>
-  /** Throws `last-admin` if it would leave the family without an admin. */
-  setRole(memberId: string, role: Role): Promise<void>
-  removeMember(memberId: string): Promise<void>
+  renameKitchen(name: string): Promise<void>
 
   // ── People (whose recipes they are) ──
   addProfile(p: NewPerson): Promise<Profile>
@@ -102,7 +94,8 @@ export interface HeirloomApi {
 
   /** Only in the demo build. */
   demo?: {
-    signInAs(phone: string): Promise<Member | undefined>
+    /** Sign in to the sample account with the Sharma kitchen. */
+    signIn(): Promise<Account>
     reset(): Promise<void>
   }
 }
