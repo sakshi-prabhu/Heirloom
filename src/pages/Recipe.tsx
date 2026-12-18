@@ -2,6 +2,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { ChefHat, Play, Clock, Users, ArrowLeft, Mic, ClipboardCheck, BadgeCheck } from 'lucide-react'
 import { calibrations, fmtTime } from '../data/mock'
 import { useProfile, useRecipe } from '../data/store'
+import { useCan } from '../data/roles'
 import { ButtonLink, Card, Pill } from '../components/ui'
 import { SavedRecording } from '../components/media'
 import NotFound from './NotFound'
@@ -11,6 +12,7 @@ export default function Recipe() {
   const r = useRecipe(id)
   const justApproved = (useLocation().state as { justApproved?: boolean } | null)?.justApproved
   const p = useProfile(r?.profileId)
+  const canApprove = useCan('approve')
   if (!r || !p) return <NotFound />
 
   return (
@@ -44,7 +46,7 @@ export default function Recipe() {
           {r.tags.map((t) => <Pill key={t} tone="primary">{t}</Pill>)}
         </div>
         <div className="flex flex-wrap gap-3 mt-6">
-          {r.status === 'in-review' && (
+          {r.status === 'in-review' && canApprove && (
             <ButtonLink to={`/review/${r.id}`} className="text-lg min-h-14 px-7">
               <ClipboardCheck className="size-6" /> Review now
             </ButtonLink>

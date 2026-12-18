@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom'
 import { Clock, Users } from 'lucide-react'
 import type { Recipe } from '../data/mock'
+import { useCan } from '../data/roles'
 import { Card, Pill } from './ui'
 
-// One recipe tile. Drafts open the review screen; approved recipes open the recipe.
+// One recipe tile. Drafts open the review screen (for those who may approve); otherwise the recipe.
 export default function RecipeCard({ r }: { r: Recipe }) {
+  const canApprove = useCan('approve')
   return (
-    <Link to={r.status === 'in-review' ? `/review/${r.id}` : `/recipe/${r.id}`} className="block h-full group">
+    <Link to={r.status === 'in-review' && canApprove ? `/review/${r.id}` : `/recipe/${r.id}`} className="block h-full group">
       <Card className="overflow-hidden h-full group-hover:border-link transition-colors">
         {/* Placeholder for the key frame grabbed from her video */}
         <div className="aspect-[16/9] bg-gradient-to-br from-feature via-accent to-primary-soft grid place-items-center">

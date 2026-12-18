@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Mic, Plus, ChevronRight, CalendarHeart } from 'lucide-react'
-import { family } from '../data/mock'
-import { useProfiles, useRecipes } from '../data/store'
+import { useFamily, useMe, useProfiles, useRecipes } from '../data/store'
+import { useCan } from '../data/roles'
 import { Avatar, ButtonLink, Card, PageHeader, Pill } from '../components/ui'
 import InstallCard from '../components/InstallCard'
 
@@ -14,12 +14,18 @@ const voiceLabel = {
 export default function Home() {
   const recipes = useRecipes()
   const profiles = useProfiles()
+  const me = useMe()
+  const fam = useFamily()
+  const canAdd = useCan('add')
+  const canApprove = useCan('approve')
   return (
     <>
-      <PageHeader title={<>Namaste, {family.you.name}</>} sub={family.name}>
-        <ButtonLink to="/capture" variant="secondary">
-          <Plus className="size-5" /> Add a recipe
-        </ButtonLink>
+      <PageHeader title={<>Namaste, {me?.name}</>} sub={fam.name}>
+        {canAdd && (
+          <ButtonLink to="/capture" variant="secondary">
+            <Plus className="size-5" /> Add a recipe
+          </ButtonLink>
+        )}
       </PageHeader>
 
       <InstallCard />
@@ -35,6 +41,13 @@ export default function Home() {
       </Card>
 
       <h2 className="text-2xl font-semibold mb-4">Our elders</h2>
+      {profiles.length === 0 && (
+        <Card className="p-8 text-center flex flex-col items-center gap-4">
+          <p className="font-display text-2xl">Whose recipes shall we keep first?</p>
+          <p className="text-muted max-w-md">Add Dadi, Nani, Mummy or anyone whose cooking the family loves, then record them making one dish.</p>
+          {canAdd && <ButtonLink to="/capture">Add the first recipe</ButtonLink>}
+        </Card>
+      )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {profiles.map((p) => {
           const v = voiceLabel[p.voiceStatus]
@@ -63,10 +76,10 @@ export default function Home() {
         })}
       </ul>
 
-      <h2 className="text-2xl font-semibold mt-10 mb-4">Recently added</h2>
-      <Card className="divide-y divide-line">
+      {recipes.length > 0 && <h2 className="text-2xl font-semibold mt-10 mb-4">Recently added</h2>}
+      {recipes.length > 0 && <Card className="divide-y divide-line">
         {recipes.slice(0, 4).map((r) => (
-          <Link key={r.id} to={r.status === 'in-review' ? `/review/${r.id}` : `/recipe/${r.id}`} className="flex items-center gap-4 p-4 sm:px-6 hover:bg-sunk first:rounded-t-3xl last:rounded-b-3xl">
+          <Link key={r.id} to={r.status === 'in-review' && canApprove ? `/review/${r.id}` : `/recipe/${r.id}`} className="flex items-center gap-4 p-4 sm:px-6 hover:bg-sunk first:rounded-t-3xl last:rounded-b-3xl">
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-lg">{r.title || 'Untitled draft'}</p>
               <p className="text-muted">
@@ -76,7 +89,7 @@ export default function Home() {
             {r.status === 'in-review' ? <Pill tone="gold">Needs review</Pill> : <Pill tone="leaf">Approved</Pill>}
           </Link>
         ))}
-      </Card>
+      </Card>}
     </>
   )
 }

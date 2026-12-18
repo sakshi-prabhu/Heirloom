@@ -12,11 +12,20 @@ import Record from './pages/Record'
 import Processing from './pages/Processing'
 import Review from './pages/Review'
 import NotFound from './pages/NotFound'
+import Welcome from './pages/Welcome'
+import Join from './pages/Join'
+import Family from './pages/Family'
+import { RequireAuth, RequireRole } from './components/guards'
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Open to anyone */}
+        <Route path="welcome" element={<Welcome />} />
+        <Route path="join/:code" element={<Join />} />
+
+        <Route element={<RequireAuth />}>
         <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="recipes" element={<Recipes />} />
@@ -24,14 +33,16 @@ export default function App() {
           <Route path="talk" element={<TalkChoose />} />
           <Route path="recipe/:id" element={<Recipe />} />
           <Route path="talk/:id" element={<Talk />} />
-          <Route path="capture" element={<Capture />} />
-          <Route path="capture/record" element={<Record />} />
-          <Route path="capture/processing" element={<Processing />} />
-          <Route path="review/:id" element={<Review />} />
+          <Route path="family" element={<Family />} />
+          <Route path="capture" element={<RequireRole action="add"><Capture /></RequireRole>} />
+          <Route path="capture/record" element={<RequireRole action="add"><Record /></RequireRole>} />
+          <Route path="capture/processing" element={<RequireRole action="add"><Processing /></RequireRole>} />
+          <Route path="review/:id" element={<RequireRole action="approve"><Review /></RequireRole>} />
           <Route path="*" element={<NotFound />} />
         </Route>
         {/* Full-screen, no nav */}
         <Route path="cook/:id" element={<Cook />} />
+        </Route>
       </Routes>
     </BrowserRouter>
   )

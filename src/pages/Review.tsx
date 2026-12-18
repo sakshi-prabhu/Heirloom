@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Play, Plus, Trash2 } from 'lucide-react'
-import { calibrations, family, fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
-import { approveRecipe, deleteRecipe, saveRecipe, useProfiles, useRecipe } from '../data/store'
+import { calibrations, fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
+import { approveRecipe, deleteRecipe, saveRecipe, useMe, useProfiles, useRecipe } from '../data/store'
 import PersonPicker from '../components/PersonPicker'
 import { Button, Card, Pill, cx } from '../components/ui'
 import { SavedRecording } from '../components/media'
@@ -40,6 +40,7 @@ function ReviewForm({ initial }: { initial: Recipe }) {
   const nav = useNavigate()
   const [r, setR] = useState(initial)
   const profiles = useProfiles()
+  const me = useMe()
   // Whose recipe it is can still be changed here; fall back to a placeholder if that person is gone
   const p = profiles.find((x) => x.id === r.profileId) ?? { ...profiles[0], name: 'them' }
   const [saved, setSaved] = useState(false)
@@ -237,7 +238,7 @@ function ReviewForm({ initial }: { initial: Recipe }) {
         <Card className="p-6 bg-feature border-transparent">
           <h2 className="text-2xl font-semibold mb-2">Ready?</h2>
           <p className="mb-4">
-            Approving adds this recipe to {p.name}'s memory, so they can answer questions about it. It will show "Approved by {family.you.name}".
+            Approving adds this recipe to {p.name}'s memory, so they can answer questions about it. It will show "Approved by {me?.name}".
           </p>
           {tried && problems.length > 0 && (
             <ul role="alert" className="mb-4 rounded-2xl bg-surface p-4 flex flex-col gap-1 list-disc pl-9 text-rose font-semibold">
