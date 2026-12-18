@@ -13,8 +13,18 @@ export interface Profile {
   lang: string
   addressAs: string
   voiceStatus: VoiceStatus
+  consent?: Consent // why we may use their voice (PROFILE#dadi#CONSENT in the PDF)
   initials: string
   tint: 'primary' | 'leaf' | 'indigo' | 'gold'
+}
+
+// Spoken consent before any voice cloning, or, for elders who have passed away, an admin's confirmation (Remembrance mode).
+export interface Consent {
+  mode: 'spoken' | 'remembrance'
+  recordingId?: string // the spoken consent line (on this device for now; S3 later)
+  line?: string // what they said
+  confirmedBy: string // the admin who heard it / confirmed the right to use the recordings
+  recordedOn: string // ISO date
 }
 
 export interface Ingredient {
@@ -80,6 +90,12 @@ export const members: Member[] = [
   { id: 'u-papa', name: 'Papa', phone: '9876500003', role: 'listener', joinedOn: '2026-11-25' },
 ]
 
+export const voiceLabel = {
+  ready: { text: 'Voice ready', tone: 'leaf' as const },
+  'consent-recorded': { text: 'Voice being prepared', tone: 'gold' as const },
+  none: { text: 'Text only', tone: 'neutral' as const },
+}
+
 export const roleInfo: Record<Role, { label: string; can: string }> = {
   admin: { label: 'Admin', can: 'Runs the family: invites people, records voice consent, plus everything a contributor can do.' },
   contributor: { label: 'Contributor', can: 'Records and types recipes, checks drafts and approves them.' },
@@ -103,8 +119,8 @@ export const calibrations: Calibration[] = [
 ]
 
 export const profiles: Profile[] = [
-  { id: 'dadi', name: 'Dadi', relation: 'Kamla Sharma', lang: 'Hindi · Hinglish', addressAs: 'beta', voiceStatus: 'ready', initials: 'दा', tint: 'primary' },
-  { id: 'nani', name: 'Nani', relation: 'Saroj Mehta', lang: 'Punjabi · Hindi', addressAs: 'puttar', voiceStatus: 'consent-recorded', initials: 'ना', tint: 'primary' },
+  { id: 'dadi', name: 'Dadi', relation: 'Kamla Sharma', lang: 'Hindi · Hinglish', addressAs: 'beta', voiceStatus: 'ready', initials: 'दा', tint: 'primary', consent: { mode: 'spoken', line: 'Main, Kamla Sharma, apni marzi se ijazat deti hoon…', confirmedBy: 'Riya', recordedOn: '2026-11-21' } },
+  { id: 'nani', name: 'Nani', relation: 'Saroj Mehta', lang: 'Punjabi · Hindi', addressAs: 'puttar', voiceStatus: 'consent-recorded', initials: 'ना', tint: 'primary', consent: { mode: 'spoken', line: 'Main, Saroj Mehta, apni marzi se ijazat deti hoon…', confirmedBy: 'Arjun', recordedOn: '2026-12-10' } },
   { id: 'bua', name: 'Bua ji', relation: 'Sunita Sharma', lang: 'Hindi · English', addressAs: 'bachche', voiceStatus: 'none', initials: 'बु', tint: 'primary' },
 ]
 

@@ -6,6 +6,7 @@ import {
   members as seedMembers,
   calibrations as seedCalibrations,
   type Calibration,
+  type Consent,
   type Family,
   type Invite,
   type Member,
@@ -128,6 +129,20 @@ export function addProfile(n: NewPerson): Profile {
   }
   people.set([...people.get(), p])
   return p
+}
+
+// ── Voice consent ──
+/** Save consent. The voice model itself is built by the backend later; until then the status is "being prepared". */
+export function recordConsent(profileId: string, c: Omit<Consent, 'confirmedBy' | 'recordedOn'>) {
+  const consent: Consent = { ...c, confirmedBy: myName(), recordedOn: today() }
+  people.set(people.get().map((p) => (p.id === profileId ? { ...p, consent, voiceStatus: 'consent-recorded' } : p)))
+}
+
+/** Withdraw consent: deletes the consent recording and (later) the voice model. Answers go back to text only. */
+export function withdrawConsent(profileId: string) {
+  const p = people.get().find((x) => x.id === profileId)
+  if (p?.consent?.recordingId) void deleteRecording(p.consent.recordingId)
+  people.set(people.get().map((x) => (x.id === profileId ? { ...x, consent: undefined, voiceStatus: 'none' } : x)))
 }
 
 // ── Kitchen measures (calibration) ──
