@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Check, Copy, LogOut, MessageCircle, Pencil, RotateCcw, Share2, Trash2, UserPlus, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Check, ChevronRight, Copy, LogOut, MessageCircle, Pencil, RotateCcw, Ruler, Share2, Trash2, UserPlus, X } from 'lucide-react'
 import { roleInfo, type Invite, type Member, type Role } from '../data/mock'
 import {
   cancelInvite,
@@ -109,6 +109,17 @@ export default function Family() {
               <p className="mt-1">Ask an admin to send them an invite.</p>
             </Card>
           )}
+
+          <Link to="/kitchen" className="block group">
+            <Card className="p-5 flex items-center gap-4 group-hover:border-link">
+              <Ruler className="size-8 text-link shrink-0" aria-hidden />
+              <div className="flex-1">
+                <h2 className="text-xl font-semibold">Kitchen measures</h2>
+                <p className="text-muted">How big is our katori, mutthi and chammach?</p>
+              </div>
+              <ChevronRight className="size-6 text-muted" aria-hidden />
+            </Card>
+          </Link>
 
           <Card className="p-5">
             <h2 className="text-xl font-semibold mb-1">Demo data</h2>

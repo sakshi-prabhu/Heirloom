@@ -15,6 +15,7 @@ import NotFound from './pages/NotFound'
 import Welcome from './pages/Welcome'
 import Join from './pages/Join'
 import Family from './pages/Family'
+import Kitchen from './pages/Kitchen'
 import { RequireAuth, RequireRole } from './components/guards'
 
 export default function App() {
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="recipe/:id" element={<Recipe />} />
           <Route path="talk/:id" element={<Talk />} />
           <Route path="family" element={<Family />} />
+          <Route path="kitchen" element={<Kitchen />} />
           <Route path="capture" element={<RequireRole action="add"><Capture /></RequireRole>} />
           <Route path="capture/record" element={<RequireRole action="add"><Record /></RequireRole>} />
           <Route path="capture/processing" element={<RequireRole action="add"><Processing /></RequireRole>} />
