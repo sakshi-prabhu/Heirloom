@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ChefHat, Play, Clock, Users, ArrowLeft, Mic, ClipboardCheck, BadgeCheck } from 'lucide-react'
 import { fmtTime } from '../data/mock'
 import { IngredientList, MeasuresNote } from '../components/Ingredients'
@@ -6,6 +6,7 @@ import { useProfile, useRecipe } from '../data/store'
 import { useCan } from '../data/roles'
 import { ButtonLink, Card, Pill } from '../components/ui'
 import { SavedRecording } from '../components/media'
+import Notes from '../components/Notes'
 import NotFound from './NotFound'
 
 export default function Recipe() {
@@ -15,6 +16,7 @@ export default function Recipe() {
   const p = useProfile(r?.profileId)
   const canApprove = useCan('approve')
   const canCalibrate = useCan('calibrate')
+  const cooked = useSearchParams()[0].has('cooked') // arriving from "Done!" in cooking mode
   if (!r || !p) return <NotFound />
 
   return (
@@ -108,21 +110,7 @@ export default function Recipe() {
             ))}
           </ol>
 
-          <h2 className="text-2xl font-semibold mt-10 mb-4">Family touches</h2>
-          <p className="text-muted mb-3">Your changes stay under your name and never change {p.name}'s original.</p>
-          {r.notes.length ? (
-            <ul className="flex flex-col gap-3">
-              {r.notes.map((n, i) => (
-                <li key={i}>
-                  <Card className="p-4 bg-sunk border-transparent shadow-none">
-                    <span className="font-semibold">{n.by}:</span> {n.text}
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-muted">No notes yet.</p>
-          )}
+          <Notes r={r} elderName={p.name} prompt={cooked} />
         </section>
       </div>
     </>
