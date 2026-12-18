@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Phone, Sparkles } from 'lucide-react'
-import { members as demoMembers, roleInfo } from '../data/mock'
-import { findInvite, useFamily, useMe } from '../data/store'
+import { useAccount } from '../data/store'
 import { api, errorText } from '../api'
-import { Button, Card, Pill } from '../components/ui'
-import { cx } from '../lib/cx'
+import { Button, Card } from '../components/ui'
 import Logo from '../components/Logo'
+import { cx } from '../lib/cx'
 
 // Sign in with a phone number and a one-time code (Cognito later; elders find SMS codes easier than passwords).
+// Every account is one person with their own kitchen. A new number makes a new account.
 // MOCK (api/mock.ts): no SMS is sent; any 6 digits are accepted.
-// New numbers then join with an invite code, or start a new family kitchen.
 const input = 'w-full rounded-2xl border-2 border-line bg-surface px-4 min-h-14 text-xl text-ink focus:border-link focus:outline-none'
 const fmtPhone = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`
 
@@ -19,19 +18,15 @@ type Step = 'phone' | 'code' | 'new'
 export default function Welcome() {
   const [q] = useSearchParams()
   const nav = useNavigate()
-  const me = useMe()
-  const fam = useFamily()
+  const me = useAccount()
   const next = q.get('next')?.startsWith('/') ? q.get('next')! : '/'
   const [step, setStep] = useState<Step>('phone')
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
-  const [invite, setInvite] = useState(q.get('invite') ?? '')
-  const [how, setHow] = useState<'join' | 'start'>('join')
-  const [demoGone, setDemoGone] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [familyName, setFamilyName] = useState('')
+  const [kitchen, setKitchen] = useState('')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const [resendIn, setResendIn] = useState(0)
   const codeRef = useRef<HTMLInputElement>(null)
 
@@ -78,24 +73,20 @@ export default function Welcome() {
     e.preventDefault()
     if (!/^\d{6}$/.test(code)) return setError('The code has 6 digits.')
     void run(async () => {
-      const { member } = await api.verifyCode(phone, code)
-      if (member) nav(next, { replace: true })
+      const { account } = await api.verifyCode(phone, code)
+      if (account) nav(next, { replace: true })
       else setStep('new')
     })
   }
 
-  const finish = (e: FormEvent) => {
+  const create = (e: FormEvent) => {
     e.preventDefault()
-    if (!name.trim()) return setError('Please tell us what the family calls you.')
-    if (how === 'start' && !familyName.trim()) return setError('Give your family kitchen a name.')
+    if (!name.trim()) return setError('Please tell us your name.')
     void run(async () => {
-      if (how === 'join') await api.joinFamily(invite, name, phone)
-      else await api.startFamily(familyName, name, phone)
+      await api.createAccount(name, kitchen, phone)
       nav(next, { replace: true })
     })
   }
-
-  const pendingInvite = invite ? findInvite(invite) : undefined
 
   return (
     <div className="min-h-dvh bg-menu flex flex-col items-center px-4 py-8 sm:py-14">
@@ -103,16 +94,10 @@ export default function Welcome() {
       <p className="mt-3 mb-8 text-muted text-lg text-center">Your family's recipes, in the voices that taught them.</p>
 
       <Card className="w-full max-w-md p-6 sm:p-8">
-        {pendingInvite && step !== 'new' && (
-          <p className="mb-5 rounded-2xl bg-feature px-4 py-3">
-            <span className="font-semibold">{pendingInvite.createdBy}</span> invited you to <span className="font-semibold">{fam.name}</span>. Sign in to join.
-          </p>
-        )}
-
         {step === 'phone' && (
           <form onSubmit={sendCode} noValidate>
             <h1 className="text-3xl font-semibold mb-1">Sign in</h1>
-            <p className="text-muted mb-5">We'll send a code by SMS. No password to remember.</p>
+            <p className="text-muted mb-5">New here? Same steps: we'll make your account. No password to remember.</p>
             <label htmlFor="phone" className="block font-semibold mb-1.5">Mobile number</label>
             <div className="flex items-stretch gap-2">
               <span className="grid place-items-center rounded-2xl bg-sunk px-4 text-xl font-semibold" aria-hidden>+91</span>
@@ -140,7 +125,7 @@ export default function Welcome() {
               <ArrowLeft className="size-5" /> Change number
             </button>
             <h1 className="text-3xl font-semibold mb-1">Enter the code</h1>
-            <p className="text-muted mb-5">Sent to {fmtPhone(phone)}</p>
+            <p className="text-muted mb-5">Sent by SMS to {fmtPhone(phone)}</p>
             <label htmlFor="code" className="sr-only">6-digit code</label>
             <input
               id="code"
@@ -169,49 +154,18 @@ export default function Welcome() {
         )}
 
         {step === 'new' && (
-          <form onSubmit={finish} noValidate>
+          <form onSubmit={create} noValidate>
             <h1 className="text-3xl font-semibold mb-1">Welcome!</h1>
-            <p className="text-muted mb-5">This number is new to Heirloom.</p>
-            <label htmlFor="name" className="block font-semibold mb-1.5">What does the family call you?</label>
-            <input id="name" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Riya, Chhotu, Papa…" autoComplete="given-name" />
-
-            <fieldset className="mt-6">
-              <legend className="font-semibold mb-2">Your family</legend>
-              <div className="grid grid-cols-2 gap-2" role="radiogroup">
-                {(['join', 'start'] as const).map((h) => (
-                  <label key={h} className="cursor-pointer">
-                    <input type="radio" name="how" className="peer sr-only" checked={how === h} onChange={() => setHow(h)} />
-                    <span className="flex items-center justify-center text-center rounded-2xl border-2 border-line px-3 min-h-14 font-semibold peer-checked:border-link peer-checked:bg-primary-soft peer-checked:text-link peer-focus-visible:outline-3 peer-focus-visible:outline-link">
-                      {h === 'join' ? 'I have an invite code' : 'Start a new family'}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            {how === 'join' ? (
-              <div className="mt-4">
-                <label htmlFor="invite" className="block font-semibold mb-1.5">Invite code</label>
-                <input
-                  id="invite"
-                  className={cx(input, 'uppercase tracking-widest')}
-                  value={invite}
-                  onChange={(e) => setInvite(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
-                  placeholder="K7Q2MX"
-                  autoComplete="off"
-                />
-                <p className="text-sm text-muted mt-1">It's in the WhatsApp message from your family.</p>
-              </div>
-            ) : (
-              <div className="mt-4">
-                <label htmlFor="fam" className="block font-semibold mb-1.5">Name your family kitchen</label>
-                <input id="fam" className={input} value={familyName} onChange={(e) => setFamilyName(e.target.value)} placeholder="The Sharma Kitchen" />
-                <p className="text-sm text-muted mt-1">You'll be its admin. In this demo, this replaces the sample kitchen.</p>
-              </div>
-            )}
+            <p className="text-muted mb-5">Let's make your own Heirloom kitchen.</p>
+            <label htmlFor="name" className="block font-semibold mb-1.5">Your name</label>
+            <input id="name" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="Riya" autoComplete="given-name" />
+            <label htmlFor="kitchen" className="block font-semibold mb-1.5 mt-5">
+              Name your kitchen <span className="font-normal text-muted">(optional)</span>
+            </label>
+            <input id="kitchen" className={input} value={kitchen} onChange={(e) => setKitchen(e.target.value)} placeholder={name.trim() ? `${name.trim()}'s Kitchen` : 'The Sharma Kitchen'} />
             {error && <p role="alert" className="mt-3 text-rose font-semibold">{error}</p>}
             <Button type="submit" disabled={busy} className="w-full mt-6 min-h-14 text-lg">
-              {how === 'join' ? 'Join the family' : 'Create our kitchen'}
+              {busy ? 'Making it…' : 'Create my kitchen'}
             </Button>
           </form>
         )}
@@ -222,38 +176,14 @@ export default function Welcome() {
           <p className="font-semibold flex items-center gap-2 mb-1">
             <Sparkles className="size-5 text-link" aria-hidden /> Try the demo
           </p>
-          <p className="text-muted mb-4">Sign in as someone in the Sharma family. Each role sees a little more or less.</p>
-          <div className="flex flex-col gap-2">
-            {demoMembers.map((m) => (
-              <button
-                key={m.id}
-                onClick={async () => {
-                  const live = await api.demo?.signInAs(m.phone)
-                  if (!live) return setDemoGone(true)
-                  nav(next, { replace: true })
-                }}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-surface border-2 border-line hover:border-link px-4 min-h-14 text-left cursor-pointer"
-              >
-                <span className="font-semibold text-lg">{m.name}</span>
-                <Pill tone={m.role === 'admin' ? 'primary' : m.role === 'contributor' ? 'leaf' : 'neutral'}>{roleInfo[m.role].label}</Pill>
-              </button>
-            ))}
-          </div>
-          {demoGone && (
-            <div role="alert" className="mt-4 rounded-2xl bg-surface p-4">
-              <p className="font-semibold">The sample family was replaced by a new kitchen on this device.</p>
-              <Button
-                variant="secondary"
-                className="mt-3"
-                onClick={() => {
-                  if (!confirm('Bring back the sample Sharma kitchen? Recipes and people added on this device will be removed.')) return
-                  void api.demo?.reset().then(() => setDemoGone(false))
-                }}
-              >
-                Bring back the sample family
-              </Button>
-            </div>
-          )}
+          <p className="text-muted mb-4">Open Riya's sample kitchen, with Dadi's and Nani's recipes already in it.</p>
+          <Button
+            variant="secondary"
+            className="w-full min-h-14 text-lg bg-surface"
+            onClick={() => void api.demo?.signIn().then(() => nav(next, { replace: true }))}
+          >
+            Open the demo as Riya
+          </Button>
         </Card>
       )}
     </div>
