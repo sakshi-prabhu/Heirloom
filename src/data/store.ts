@@ -4,6 +4,8 @@ import {
   profiles as seedProfiles,
   family as seedFamily,
   members as seedMembers,
+  calibrations as seedCalibrations,
+  type Calibration,
   type Family,
   type Invite,
   type Member,
@@ -64,6 +66,7 @@ const fam = slice<Family>('family', seedFamily)
 const mems = slice<Member[]>('members', seedMembers)
 const invites = slice<Invite[]>('invites', [])
 const session = slice<string | undefined>('session', undefined) // signed-in member id
+const cals = slice<Calibration[]>('calibrations', seedCalibrations)
 
 // The old sessionStorage copy (before 2026-12-18) is no longer used
 try {
@@ -127,6 +130,25 @@ export function addProfile(n: NewPerson): Profile {
   return p
 }
 
+// ── Kitchen measures (calibration) ──
+export const useCalibrations = cals.use
+
+/** Add or update a measure. Saving under a new name adds it. */
+export function saveCalibration(c: Calibration, oldUnit = c.unit) {
+  const next: Calibration = { ...c, unit: c.unit.trim().toLowerCase(), setBy: myName(), setOn: today() }
+  const all = cals.get()
+  const i = all.findIndex((x) => x.unit === oldUnit)
+  const old = all[i]
+  if (old?.photoId && old.photoId !== next.photoId) void deleteRecording(old.photoId)
+  cals.set(i >= 0 ? all.map((x, j) => (j === i ? next : x)) : [...all, next])
+}
+
+export function deleteCalibration(unit: string) {
+  const c = cals.get().find((x) => x.unit === unit)
+  if (c?.photoId) void deleteRecording(c.photoId)
+  cals.set(cals.get().filter((x) => x.unit !== unit))
+}
+
 // ── Family, members, sign-in ──
 export const useFamily = fam.use
 export const useMembers = mems.use
@@ -170,6 +192,7 @@ export function startFamily(familyName: string, yourName: string, phone: string)
   invites.set([])
   people.set([])
   recipes.set([])
+  cals.reset() // everyone starts from the usual sizes
   const m = addMember(yourName, phone, 'admin')
   signIn(m.id)
   return m
@@ -220,7 +243,7 @@ export function removeMember(memberId: string): boolean {
 
 /** Put the sample Sharma kitchen back (keeps you signed in if you are one of its members). */
 export function resetDemo() {
-  for (const s of [recipes, people, fam, mems, invites]) s.reset()
+  for (const s of [recipes, people, fam, mems, invites, cals]) s.reset()
   if (!me()) session.set(undefined)
 }
 

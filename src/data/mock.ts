@@ -86,10 +86,20 @@ export const roleInfo: Record<Role, { label: string; can: string }> = {
   listener: { label: 'Listener', can: 'Cooks, talks and adds notes. Cannot add or change recipes.' },
 }
 
-export const calibrations = [
-  { unit: 'katori', label: '1 katori', ml: 180, hint: 'the steel bowl with the dented rim' },
-  { unit: 'mutthi', label: '1 mutthi', ml: 40, hint: "Dadi's handful" },
-  { unit: 'chammach', label: '1 chammach', ml: 15, hint: 'the big serving spoon' },
+// The family's own measures ("ek katori" = this bowl). Stored per family: FAMILY#f1 / CALIB#katori in the PDF.
+export interface Calibration {
+  unit: string // what the family says: katori, mutthi, chammach, gilaas…
+  ml: number
+  hint: string // which one: "the steel bowl with the dented rim"
+  photoId?: string // photo of the actual bowl (on this device for now)
+  setBy?: string
+  setOn?: string // ISO date
+}
+
+export const calibrations: Calibration[] = [
+  { unit: 'katori', ml: 180, hint: 'the steel bowl with the dented rim', setBy: 'Riya', setOn: '2026-11-28' },
+  { unit: 'mutthi', ml: 40, hint: "Dadi's handful" },
+  { unit: 'chammach', ml: 15, hint: 'the big serving spoon' },
 ]
 
 export const profiles: Profile[] = [
