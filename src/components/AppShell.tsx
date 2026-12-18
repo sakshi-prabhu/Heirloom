@@ -1,5 +1,6 @@
-import { NavLink, Outlet, Link } from 'react-router-dom'
-import { BookOpen, Home, Mic, Soup } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { BookOpen, Home, Mic, Users } from 'lucide-react'
+import Logo from './Logo'
 import { cx } from './ui'
 import OfflineBanner from './OfflineBanner'
 
@@ -7,18 +8,8 @@ const nav = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/recipes', label: 'Recipes', icon: BookOpen },
   { to: '/talk', label: 'Talk', icon: Mic },
+  { to: '/family', label: 'Family', icon: Users },
 ]
-
-function Logo() {
-  return (
-    <Link to="/" className="flex items-center gap-2.5 font-display text-2xl font-semibold text-ink">
-      <span aria-hidden className="size-10 rounded-xl bg-primary border-2 border-primary-edge text-on-primary grid place-items-center">
-        <Soup className="size-6" />
-      </span>
-      Heirloom
-    </Link>
-  )
-}
 
 export default function AppShell() {
   return (
@@ -56,7 +47,7 @@ export default function AppShell() {
       {/* Mobile bottom nav — thumb reach */}
       <nav
         aria-label="Main"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-menu border-t border-line grid grid-cols-3 pb-[env(safe-area-inset-bottom)]"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-menu border-t border-line grid grid-cols-4 pb-[env(safe-area-inset-bottom)]"
       >
         {nav.map(({ to, label, icon: I, end }) => (
           <NavLink
