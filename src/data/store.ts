@@ -120,6 +120,7 @@ export function deleteNote(recipeId: string, index: number) {
 // ── People (recipe owners) ──
 export const useProfiles = people.use
 export const useProfile = (id?: string) => useProfiles().find((p) => p.id === id)
+export const getProfile = (id: string) => people.get().find((p) => p.id === id)
 
 export interface NewPerson {
   name: string // what the family calls them: "Nani", "Mausi", "Papa"
