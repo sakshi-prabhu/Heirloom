@@ -9,7 +9,7 @@ export default function TalkChoose() {
   const recipes = useRecipes()
   return (
     <>
-      <PageHeader title="Who do you want to talk to?" sub="They answer from the recipes the family has approved." />
+      <PageHeader title="Who do you want to talk to?" sub="They answer only from the recipes you have approved." />
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {profiles.map((p) => {
           const n = recipes.filter((r) => r.profileId === p.id && r.status === 'approved').length

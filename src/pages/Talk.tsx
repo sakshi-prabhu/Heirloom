@@ -206,7 +206,7 @@ export default function Talk() {
                   </Button>
                 </div>
               )}
-              {m.rung === 'narrator' && <p className="text-sm text-indigo mt-2">Not {p.name}'s recipe. Save it only if a family member confirms.</p>}
+              {m.rung === 'narrator' && <p className="text-sm text-indigo mt-2">Not {p.name}'s recipe. It isn't added to their memory.</p>}
             </div>
           ),
         )}

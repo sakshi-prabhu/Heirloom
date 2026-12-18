@@ -8,7 +8,7 @@ import { ButtonLink, Card, PageHeader } from '../components/ui'
 import NotFound from './NotFound'
 
 // Flow 1, step 3: what the backend pipeline is doing (mirrors the Step Functions workflow in the PDF).
-// Progress comes from api.processRecording (mocked with timers today); ends with a draft that needs family review.
+// Progress comes from api.processRecording (mocked with timers today); ends with a draft for you to check.
 export default function Processing() {
   const [q] = useSearchParams()
   const p = useProfile(q.get('elder') ?? undefined)

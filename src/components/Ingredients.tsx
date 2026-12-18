@@ -32,7 +32,7 @@ export function MeasuresNote({ items, canEdit }: { items: Ingredient[]; canEdit:
   if (!used.length) return null
   return (
     <div className="text-sm text-muted mt-5 pt-4 border-t border-line">
-      <p className="font-semibold text-ink mb-1">Our family's measures</p>
+      <p className="font-semibold text-ink mb-1">Your kitchen's measures</p>
       <ul>
         {used.map((c) => (
           <li key={c.unit}>

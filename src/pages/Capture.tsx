@@ -63,7 +63,7 @@ export default function Capture() {
       {error && <p role="alert" className="mt-4 text-rose font-semibold">{error}</p>}
       <Card className="p-5 mt-8 bg-leaf-soft border-transparent">
         <Pill tone="leaf" className="mb-2">Promise</Pill>
-        <p>Nothing reaches their memory until someone in the family reviews and approves it.</p>
+        <p>Nothing reaches their memory until you check and approve it.</p>
       </Card>
     </>
   )
