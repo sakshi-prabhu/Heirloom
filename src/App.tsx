@@ -16,6 +16,7 @@ import Welcome from './pages/Welcome'
 import Join from './pages/Join'
 import Family from './pages/Family'
 import Kitchen from './pages/Kitchen'
+import Voice from './pages/Voice'
 import { RequireAuth, RequireRole } from './components/guards'
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="recipes" element={<Recipes />} />
           <Route path="profile/:id" element={<Profile />} />
+          <Route path="profile/:id/voice" element={<Voice />} />
           <Route path="talk" element={<TalkChoose />} />
           <Route path="recipe/:id" element={<Recipe />} />
           <Route path="talk/:id" element={<Talk />} />
