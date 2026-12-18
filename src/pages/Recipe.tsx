@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ChefHat, Play, Clock, Users, ArrowLeft, Mic, ClipboardCheck, BadgeCheck } from 'lucide-react'
-import { calibrations, fmtTime } from '../data/mock'
+import { fmtTime } from '../data/mock'
+import { IngredientList, MeasuresNote } from '../components/Ingredients'
 import { useProfile, useRecipe } from '../data/store'
 import { useCan } from '../data/roles'
 import { ButtonLink, Card, Pill } from '../components/ui'
@@ -13,6 +14,7 @@ export default function Recipe() {
   const justApproved = (useLocation().state as { justApproved?: boolean } | null)?.justApproved
   const p = useProfile(r?.profileId)
   const canApprove = useCan('approve')
+  const canCalibrate = useCan('calibrate')
   if (!r || !p) return <NotFound />
 
   return (
@@ -73,23 +75,8 @@ export default function Recipe() {
         <section aria-labelledby="ing">
           <Card className="p-6 lg:sticky lg:top-8">
             <h2 id="ing" className="text-2xl font-semibold mb-4">Ingredients</h2>
-            <ul className="flex flex-col gap-3">
-              {r.ingredients.map((i) => {
-                const cal = calibrations.find((c) => c.unit === i.unit)
-                return (
-                  <li key={i.name} className="flex flex-col">
-                    <span className="font-semibold">{i.name}</span>
-                    <span className="text-muted">
-                      {i.qty} {i.unit}
-                      {cal && <span className="text-sm"> ≈ {Math.round(Number(i.qty) * cal.ml)} ml</span>}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-            <p className="text-sm text-muted mt-5 pt-4 border-t border-line">
-              Family measures: 1 katori = 180 ml (the steel bowl with the dented rim).
-            </p>
+            <IngredientList items={r.ingredients} />
+            <MeasuresNote items={r.ingredients} canEdit={canCalibrate} />
           </Card>
         </section>
 

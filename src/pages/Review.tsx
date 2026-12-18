@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AlertTriangle, ArrowLeft, Check, Play, Plus, Trash2 } from 'lucide-react'
-import { calibrations, fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
-import { approveRecipe, deleteRecipe, saveRecipe, useMe, useProfiles, useRecipe } from '../data/store'
+import { fmtTime, type Ingredient, type Recipe, type Step } from '../data/mock'
+import { approveRecipe, deleteRecipe, saveRecipe, useCalibrations, useMe, useProfiles, useRecipe } from '../data/store'
 import PersonPicker from '../components/PersonPicker'
 import { Button, Card, Pill, cx } from '../components/ui'
 import { SavedRecording } from '../components/media'
@@ -41,6 +41,7 @@ function ReviewForm({ initial }: { initial: Recipe }) {
   const [r, setR] = useState(initial)
   const profiles = useProfiles()
   const me = useMe()
+  const calibrations = useCalibrations()
   // Whose recipe it is can still be changed here; fall back to a placeholder if that person is gone
   const p = profiles.find((x) => x.id === r.profileId) ?? { ...profiles[0], name: 'them' }
   const [saved, setSaved] = useState(false)
@@ -174,6 +175,7 @@ function ReviewForm({ initial }: { initial: Recipe }) {
                       <select id={`unit-${i}`} className={input} value={x.unit ?? ''} onChange={(e) => editIng(i, { unit: e.target.value || undefined })}>
                         <option value="">(none)</option>
                         {calibrations.map((c) => <option key={c.unit} value={c.unit}>{c.unit}</option>)}
+                        {x.unit && !calibrations.some((c) => c.unit === x.unit) && <option value={x.unit}>{x.unit}</option>}
                       </select>
                     </div>
                     <Button variant="ghost" aria-label={`Remove ingredient ${i + 1}`} onClick={() => update({ ingredients: r.ingredients.filter((_, j) => j !== i) })} className="px-3">
