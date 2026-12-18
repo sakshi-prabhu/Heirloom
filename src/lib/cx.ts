@@ -1,0 +1,2 @@
+/** Join class names, skipping empty ones: cx('a', on && 'b') */
+export const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')

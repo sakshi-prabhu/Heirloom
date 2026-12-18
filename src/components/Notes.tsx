@@ -5,7 +5,8 @@ import { useMe } from '../data/store'
 import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
 import { canListen, listen } from '../lib/speech'
-import { Button, Card, cx } from './ui'
+import { Button, Card } from './ui'
+import { cx } from '../lib/cx'
 
 // "Add your touch": your own notes, under your name, never mixed into the elder's original (PDF, Flow 3 step 4).
 export default function Notes({ r, elderName, prompt = false }: { r: Recipe; elderName: string; prompt?: boolean }) {

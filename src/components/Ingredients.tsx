@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import type { Ingredient } from '../data/mock'
 import { useCalibrations } from '../data/store'
 import { convert, fmtMl } from '../lib/units'
-import { cx } from './ui'
+import { cx } from '../lib/cx'
 
 /** Ingredients with the family's own measures converted ("2 katori ≈ 360 ml · 1½ cups"). */
 export function IngredientList({ items, big = false }: { items: Ingredient[]; big?: boolean }) {

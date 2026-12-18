@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom'
 import { BookOpen, Home, Mic, Users } from 'lucide-react'
 import Logo from './Logo'
-import { cx } from './ui'
+import { cx } from '../lib/cx'
 import OfflineBanner from './OfflineBanner'
 
 const nav = [

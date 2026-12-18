@@ -4,7 +4,8 @@ import { ArrowLeft, KeyRound, Phone, Sparkles } from 'lucide-react'
 import { members as demoMembers, roleInfo } from '../data/mock'
 import { findInvite, useFamily, useMe } from '../data/store'
 import { api, errorText } from '../api'
-import { Button, Card, Pill, cx } from '../components/ui'
+import { Button, Card, Pill } from '../components/ui'
+import { cx } from '../lib/cx'
 import Logo from '../components/Logo'
 
 // Sign in with a phone number and a one-time code (Cognito later; elders find SMS codes easier than passwords).

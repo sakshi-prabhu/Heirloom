@@ -6,7 +6,8 @@ import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
 import { shrinkImage } from '../lib/image'
 import { convert, fmtMl } from '../lib/units'
-import { Button, Card, PageHeader, cx } from '../components/ui'
+import { Button, Card, PageHeader } from '../components/ui'
+import { cx } from '../lib/cx'
 import { SavedRecording } from '../components/media'
 
 // Kitchen calibration: "ek katori" means THIS bowl. Measured once, used by every recipe and cooking mode.
@@ -203,7 +204,7 @@ function MeasureEditor({ initial, taken, onDone }: { initial?: Calibration; take
           {method === 'bottle' && (
             <>
               <p className="mb-4">
-                Fill the {name} with water the way she fills it, and pour it into an empty <span className="font-semibold">1-litre bottle</span>. How many {name}s fill the bottle?
+                Fill the {name} with water the way it's filled when cooking, and pour it into an empty <span className="font-semibold">1-litre bottle</span>. How many {name}s fill the bottle?
               </p>
               <Stepper label={`${name}s to fill 1 litre`} value={fills} step={0.5} onChange={fromBottle} />
             </>

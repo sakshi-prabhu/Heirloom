@@ -6,7 +6,8 @@ import { fmtTime, getRecipe, talkScript, type Rung } from '../data/mock'
 import { api, errorText } from '../api'
 import { useRecorder } from '../lib/recorder'
 import { canListen, listen } from '../lib/speech'
-import { Avatar, Button, Pill, RungBadge, cx } from '../components/ui'
+import { Avatar, Button, Pill, RungBadge } from '../components/ui'
+import { cx } from '../lib/cx'
 import { LevelMeter, MicHelp } from '../components/media'
 import NotFound from './NotFound'
 
@@ -162,7 +163,7 @@ export default function Talk() {
         {msgs.length === 0 && (
           <div className="text-center text-muted py-8">
             <p className="font-display text-2xl text-ink mb-2">"Haan beta, bolo…"</p>
-            <p>Tap the big button and ask her anything about her recipes.</p>
+            <p>Tap the big button and ask {p.name} anything about their recipes.</p>
           </div>
         )}
 
@@ -192,7 +193,7 @@ export default function Talk() {
                   to={`/recipe/${m.source.recipeId}`}
                   className="mt-3 inline-flex items-center gap-2 rounded-full bg-sunk hover:bg-primary-soft hover:text-link px-4 min-h-11 font-semibold"
                 >
-                  <Play className="size-4" aria-hidden /> Play her original · {getRecipe(m.source.recipeId)?.title}, step {m.source.step}
+                  <Play className="size-4" aria-hidden /> Play the original · {getRecipe(m.source.recipeId)?.title}, step {m.source.step}
                 </Link>
               )}
               {m.offerWeb && (

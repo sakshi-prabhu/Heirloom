@@ -5,7 +5,8 @@ import { roleInfo, voiceLabel, type Invite, type Member, type Role } from '../da
 import { useFamily, useInvites, useMe, useMembers, useProfiles } from '../data/store'
 import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
-import { Avatar, Button, Card, PageHeader, Pill, cx } from '../components/ui'
+import { Avatar, Button, Card, PageHeader, Pill } from '../components/ui'
+import { cx } from '../lib/cx'
 
 const roles: Role[] = ['admin', 'contributor', 'listener']
 const roleTone = { admin: 'primary', contributor: 'leaf', listener: 'neutral' } as const

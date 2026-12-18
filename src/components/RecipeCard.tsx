@@ -10,7 +10,7 @@ export default function RecipeCard({ r }: { r: Recipe }) {
   return (
     <Link to={r.status === 'in-review' && canApprove ? `/review/${r.id}` : `/recipe/${r.id}`} className="block h-full group">
       <Card className="overflow-hidden h-full group-hover:border-link transition-colors">
-        {/* Placeholder for the key frame grabbed from her video */}
+        {/* Placeholder for the key frame grabbed from the video */}
         <div className="aspect-[16/9] bg-gradient-to-br from-feature via-accent to-primary-soft grid place-items-center">
           <span className="font-display text-3xl font-semibold text-ink px-4 text-center">{r.title || 'Untitled draft'}</span>
         </div>

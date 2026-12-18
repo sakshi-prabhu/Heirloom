@@ -22,7 +22,7 @@ export default function Processing() {
   const stages = [
     'Uploading the recording',
     'Listening (Hindi and Hinglish)',
-    'Writing down ingredients, steps and her cues',
+    'Writing down ingredients, steps and their cues',
     ...(mode === 'video' ? ['Picking a picture for each step'] : []),
   ]
 
@@ -38,7 +38,7 @@ export default function Processing() {
 
   return (
     <>
-      <PageHeader title={draft ? 'Draft ready' : `Working on ${p.name}'s recipe`} sub={draft ? 'Please check it before it goes into her memory.' : 'This usually takes a few minutes. You can leave this page.'} />
+      <PageHeader title={draft ? 'Draft ready' : `Working on ${p.name}'s recipe`} sub={draft ? `Please check it before it goes into ${p.name}'s memory.` : 'This usually takes a few minutes. You can leave this page.'} />
       <Card className="p-6 sm:p-8 max-w-2xl">
         <ol className="flex flex-col gap-5" aria-live="polite">
           {stages.map((s, i) => {

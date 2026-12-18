@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, RotateCcw, X, Play, Mic, MicOff, ListChecks 
 import { fmtTime, type Step } from '../data/mock'
 import { useProfile, useRecipe } from '../data/store'
 import { canListen, canSpeak, listen, speak, stopSpeaking } from '../lib/speech'
-import { Button, cx } from '../components/ui'
+import { Button } from '../components/ui'
+import { cx } from '../lib/cx'
 import { IngredientList, MeasuresNote } from '../components/Ingredients'
 import NotFound from './NotFound'
 

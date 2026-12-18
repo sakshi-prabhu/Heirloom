@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router-dom'
 import type { Profile, Rung } from '../data/mock'
+import { cx } from '../lib/cx'
 
-const cx = (...c: (string | false | undefined | null)[]) => c.filter(Boolean).join(' ')
 
 // ── Buttons: min 48px tall so they are easy to hit with floury fingers ──
 type Variant = 'primary' | 'secondary' | 'ghost'
@@ -62,12 +62,12 @@ export function Pill({ tone = 'neutral', children, className }: { tone?: Tone; c
   )
 }
 
-export const rungMeta: Record<Rung, { label: string; tone: Tone; help: string }> = {
-  'in-memory': { label: 'From her recipe', tone: 'leaf', help: 'Grounded in what she recorded' },
-  'partly-known': { label: 'Partly known', tone: 'gold', help: 'She says what she knows and names the gap' },
-  'not-in-memory': { label: 'Not in her memory', tone: 'rose', help: 'She asks before anything is looked up' },
-  'off-topic': { label: 'Back to the kitchen', tone: 'neutral', help: 'She is a recipe keeper, not a chatbot' },
-  narrator: { label: 'From the internet', tone: 'indigo', help: 'Narrator voice, not hers' },
+const rungMeta: Record<Rung, { label: string; tone: Tone; help: string }> = {
+  'in-memory': { label: 'From their recipe', tone: 'leaf', help: 'Grounded in what they recorded' },
+  'partly-known': { label: 'Partly known', tone: 'gold', help: 'Says what they know and names the gap' },
+  'not-in-memory': { label: 'Not in their memory', tone: 'rose', help: 'Asks before anything is looked up' },
+  'off-topic': { label: 'Back to the kitchen', tone: 'neutral', help: 'A recipe keeper, not a chatbot' },
+  narrator: { label: 'From the internet', tone: 'indigo', help: 'Narrator voice, not theirs' },
 }
 export function RungBadge({ rung }: { rung: Rung }) {
   const m = rungMeta[rung]
@@ -86,4 +86,3 @@ export function PageHeader({ title, sub, children }: { title: ReactNode; sub?: R
   )
 }
 
-export { cx }
