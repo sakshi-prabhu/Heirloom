@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { BookOpen, Home, Mic, Users } from 'lucide-react'
+import { BookOpen, Home, Mic, UserRound } from 'lucide-react'
 import Logo from './Logo'
 import { cx } from '../lib/cx'
 import OfflineBanner from './OfflineBanner'
@@ -8,7 +8,7 @@ const nav = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/recipes', label: 'Recipes', icon: BookOpen },
   { to: '/talk', label: 'Talk', icon: Mic },
-  { to: '/family', label: 'Family', icon: Users },
+  { to: '/account', label: 'Account', icon: UserRound },
 ]
 
 export default function AppShell() {
