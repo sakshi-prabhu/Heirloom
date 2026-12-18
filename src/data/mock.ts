@@ -188,6 +188,7 @@ export interface ScriptedTurn {
   rung: Rung
   source?: { recipeId: string; step: number }
   offerWeb?: boolean
+  keywords?: string[] // words in a spoken question that pick this answer (demo matching)
 }
 
 export const talkScript: ScriptedTurn[] = [
@@ -197,6 +198,7 @@ export const talkScript: ScriptedTurn[] = [
     replyEn: 'Yes child, first fry the carrots in ghee until they darken a little. Then add the milk and cook until it dries up completely.',
     rung: 'in-memory',
     source: { recipeId: 'halwa', step: 3 },
+    keywords: ['doodh', 'dudh', 'milk', 'halwa', 'halwe', 'halva', 'gajar', 'carrot'],
   },
   {
     ask: 'Lauki ka halwa bhi aise hi banta hai?',
@@ -204,6 +206,7 @@ export const talkScript: ScriptedTurn[] = [
     replyEn: "I remember the carrot one, but I never told you the bottle-gourd one, child.",
     rung: 'partly-known',
     source: { recipeId: 'halwa', step: 2 },
+    keywords: ['lauki', 'louki', 'ghiya', 'bottle gourd', 'dudhi'],
   },
   {
     ask: 'Dadi, biryani kaise banate hain?',
@@ -211,16 +214,34 @@ export const talkScript: ScriptedTurn[] = [
     replyEn: "Child, I never told you this one… shall I look it up online for you?",
     rung: 'not-in-memory',
     offerWeb: true,
+    keywords: ['biryani', 'biriyani', 'pulao', 'chicken', 'mutton'],
   },
   {
     ask: 'Aaj cricket match kaun jeeta?',
     reply: 'Arre, main toh rasoi ki baatein jaanti hoon beta. Chalo, aaj kya banayein?',
     replyEn: "Oh, I only know about the kitchen, child. Come, what shall we cook today?",
     rung: 'off-topic',
+    keywords: ['cricket', 'match', 'news', 'weather', 'movie', 'film', 'score'],
   },
 ]
 
 export const webAnswer = {
   reply: 'A common home-style chicken biryani: marinate chicken in curd and spices, par-boil basmati rice, then layer and cook on low heat (dum) for 25 minutes.',
   rung: 'narrator' as Rung,
+}
+
+/** A spoken question that matches nothing in the demo script. */
+export const talkFallback: ScriptedTurn = {
+  ask: '',
+  reply: 'Beta, yeh toh maine kabhi sikhaya nahi. Halwe ke baare mein poochho?',
+  replyEn: "Child, I never taught you this one. Ask me about the halwa?",
+  rung: 'not-in-memory',
+}
+
+/** Demo only: pick a scripted answer for what was said. The real version is the persona agent over her approved recipes. */
+export function matchTurn(said: string): ScriptedTurn {
+  const t = ` ${said.toLowerCase().replace(/[^a-z\s]/g, ' ')} `
+  // Most specific first: "lauki ka halwa" must not be answered as plain halwa
+  for (const i of [1, 2, 3, 0]) if (talkScript[i].keywords?.some((k) => t.includes(` ${k}`))) return talkScript[i]
+  return talkFallback
 }
