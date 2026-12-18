@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, KeyRound, Phone, Sparkles } from 'lucide-react'
 import { members as demoMembers, roleInfo } from '../data/mock'
-import { findInvite, findMemberByPhone, joinFamily, resetDemo, signIn, signOut, startFamily, useFamily, useMe } from '../data/store'
+import { findInvite, useFamily, useMe } from '../data/store'
+import { api, errorText } from '../api'
 import { Button, Card, Pill, cx } from '../components/ui'
 import Logo from '../components/Logo'
 
 // Sign in with a phone number and a one-time code (Cognito later; elders find SMS codes easier than passwords).
-// MOCK: no SMS is sent; any 6 digits are accepted.
+// MOCK (api/mock.ts): no SMS is sent; any 6 digits are accepted.
 // New numbers then join with an invite code, or start a new family kitchen.
 const input = 'w-full rounded-2xl border-2 border-line bg-surface px-4 min-h-14 text-xl text-ink focus:border-link focus:outline-none'
 const fmtPhone = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`
@@ -27,6 +28,7 @@ export default function Welcome() {
   const [invite, setInvite] = useState(q.get('invite') ?? '')
   const [how, setHow] = useState<'join' | 'start'>('join')
   const [demoGone, setDemoGone] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [familyName, setFamilyName] = useState('')
   const [error, setError] = useState('')
   const [resendIn, setResendIn] = useState(0)
@@ -36,8 +38,7 @@ export default function Welcome() {
   const signingOut = q.has('signout')
   useEffect(() => {
     if (!signingOut) return
-    signOut()
-    nav('/welcome', { replace: true })
+    void api.signOut().then(() => nav('/welcome', { replace: true }))
   }, [signingOut, nav])
 
   useEffect(() => {
@@ -48,37 +49,49 @@ export default function Welcome() {
 
   if (me && !signingOut) return <Navigate to={next} replace />
 
+  // Runs a server call with the button disabled and any error shown under the form
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true)
+    setError('')
+    try {
+      await fn()
+    } catch (err) {
+      setError(errorText(err))
+    }
+    setBusy(false)
+  }
+
   const sendCode = (e: FormEvent) => {
     e.preventDefault()
     if (!/^[6-9]\d{9}$/.test(phone)) return setError('Please enter a 10-digit mobile number.')
-    setError('')
-    setCode('')
-    setStep('code')
-    setResendIn(30)
-    setTimeout(() => codeRef.current?.focus(), 50)
+    void run(async () => {
+      await api.sendCode(phone)
+      setCode('')
+      setStep('code')
+      setResendIn(30)
+      setTimeout(() => codeRef.current?.focus(), 50)
+    })
   }
 
   const verify = (e: FormEvent) => {
     e.preventDefault()
     if (!/^\d{6}$/.test(code)) return setError('The code has 6 digits.')
-    setError('')
-    const m = findMemberByPhone(phone)
-    if (m) {
-      signIn(m.id)
-      nav(next, { replace: true })
-    } else setStep('new')
+    void run(async () => {
+      const { member } = await api.verifyCode(phone, code)
+      if (member) nav(next, { replace: true })
+      else setStep('new')
+    })
   }
 
   const finish = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return setError('Please tell us what the family calls you.')
-    if (how === 'join') {
-      if (!joinFamily(invite, name, phone)) return setError("That invite code isn't right, or it was already used. Ask for a new one.")
-    } else {
-      if (!familyName.trim()) return setError('Give your family kitchen a name.')
-      startFamily(familyName, name, phone)
-    }
-    nav(next, { replace: true })
+    if (how === 'start' && !familyName.trim()) return setError('Give your family kitchen a name.')
+    void run(async () => {
+      if (how === 'join') await api.joinFamily(invite, name, phone)
+      else await api.startFamily(familyName, name, phone)
+      nav(next, { replace: true })
+    })
   }
 
   const pendingInvite = invite ? findInvite(invite) : undefined
@@ -114,8 +127,8 @@ export default function Welcome() {
               />
             </div>
             {error && <p id="err" role="alert" className="mt-2 text-rose font-semibold">{error}</p>}
-            <Button type="submit" className="w-full mt-5 min-h-14 text-lg">
-              <Phone className="size-5" /> Send code
+            <Button type="submit" disabled={busy} className="w-full mt-5 min-h-14 text-lg">
+              <Phone className="size-5" /> {busy ? 'Sending…' : 'Send code'}
             </Button>
           </form>
         )}
@@ -140,13 +153,13 @@ export default function Welcome() {
             />
             <p className="mt-2 text-sm text-muted">Demo: no SMS is sent. Any 6 digits work.</p>
             {error && <p role="alert" className="mt-2 text-rose font-semibold">{error}</p>}
-            <Button type="submit" className="w-full mt-5 min-h-14 text-lg">
-              <KeyRound className="size-5" /> Continue
+            <Button type="submit" disabled={busy} className="w-full mt-5 min-h-14 text-lg">
+              <KeyRound className="size-5" /> {busy ? 'Checking…' : 'Continue'}
             </Button>
             <button
               type="button"
               disabled={resendIn > 0}
-              onClick={() => setResendIn(30)}
+              onClick={() => void api.sendCode(phone).then(() => setResendIn(30))}
               className="w-full mt-3 min-h-12 text-link font-semibold disabled:text-muted cursor-pointer disabled:cursor-default"
             >
               {resendIn > 0 ? `Send again in ${resendIn}s` : 'Send the code again'}
@@ -196,14 +209,14 @@ export default function Welcome() {
               </div>
             )}
             {error && <p role="alert" className="mt-3 text-rose font-semibold">{error}</p>}
-            <Button type="submit" className="w-full mt-6 min-h-14 text-lg">
+            <Button type="submit" disabled={busy} className="w-full mt-6 min-h-14 text-lg">
               {how === 'join' ? 'Join the family' : 'Create our kitchen'}
             </Button>
           </form>
         )}
       </Card>
 
-      {step === 'phone' && (
+      {step === 'phone' && api.demo && (
         <Card className="w-full max-w-md p-6 mt-6 bg-feature border-transparent">
           <p className="font-semibold flex items-center gap-2 mb-1">
             <Sparkles className="size-5 text-link" aria-hidden /> Try the demo
@@ -213,10 +226,9 @@ export default function Welcome() {
             {demoMembers.map((m) => (
               <button
                 key={m.id}
-                onClick={() => {
-                  const live = findMemberByPhone(m.phone)
+                onClick={async () => {
+                  const live = await api.demo?.signInAs(m.phone)
                   if (!live) return setDemoGone(true)
-                  signIn(live.id)
                   nav(next, { replace: true })
                 }}
                 className="flex items-center justify-between gap-3 rounded-2xl bg-surface border-2 border-line hover:border-link px-4 min-h-14 text-left cursor-pointer"
@@ -234,8 +246,7 @@ export default function Welcome() {
                 className="mt-3"
                 onClick={() => {
                   if (!confirm('Bring back the sample Sharma kitchen? Recipes and people added on this device will be removed.')) return
-                  resetDemo()
-                  setDemoGone(false)
+                  void api.demo?.reset().then(() => setDemoGone(false))
                 }}
               >
                 Bring back the sample family

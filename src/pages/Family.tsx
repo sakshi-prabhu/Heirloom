@@ -2,19 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, Copy, LogOut, MessageCircle, Pencil, RotateCcw, Ruler, Share2, Trash2, UserPlus, X } from 'lucide-react'
 import { roleInfo, voiceLabel, type Invite, type Member, type Role } from '../data/mock'
-import {
-  cancelInvite,
-  createInvite,
-  removeMember,
-  renameFamily,
-  resetDemo,
-  setRole,
-  useFamily,
-  useInvites,
-  useMe,
-  useMembers,
-  useProfiles,
-} from '../data/store'
+import { useFamily, useInvites, useMe, useMembers, useProfiles } from '../data/store'
+import { api, errorText } from '../api'
 import { useCan } from '../data/roles'
 import { Avatar, Button, Card, PageHeader, Pill, cx } from '../components/ui'
 
@@ -42,8 +31,7 @@ export default function Family() {
               className="flex items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
-                renameFamily(name)
-                setEditing(false)
+                void api.renameFamily(name).then(() => setEditing(false))
               }}
             >
               <label htmlFor="famname" className="sr-only">Family name</label>
@@ -124,20 +112,19 @@ export default function Family() {
             </Card>
           </Link>
 
-          <Card className="p-5">
+          {api.demo && <Card className="p-5">
             <h2 className="text-xl font-semibold mb-1">Demo data</h2>
             <p className="text-muted mb-3">Brings back the sample Sharma family and its recipes on this device.</p>
             <Button
               variant="secondary"
               onClick={() => {
                 if (!confirm('Reset the demo? Recipes, people and invites added on this device will be removed.')) return
-                resetDemo()
-                nav('/')
+                void api.demo?.reset().then(() => nav('/'))
               }}
             >
               <RotateCcw className="size-5" /> Reset demo data
             </Button>
-          </Card>
+          </Card>}
         </aside>
       </div>
     </>
@@ -192,7 +179,7 @@ function MemberRow({ m, isMe, canManage }: { m: Member; isMe: boolean; canManage
           <select
             id={id}
             value={m.role}
-            onChange={(e) => setMsg(setRole(m.id, e.target.value as Role) ? '' : 'The family needs at least one admin.')}
+            onChange={(e) => api.setRole(m.id, e.target.value as Role).then(() => setMsg(''), (err) => setMsg(errorText(err)))}
             className="rounded-2xl border-2 border-line bg-surface px-3 min-h-12 font-semibold"
           >
             {roles.map((r) => <option key={r} value={r}>{roleInfo[r].label}</option>)}
@@ -203,7 +190,7 @@ function MemberRow({ m, isMe, canManage }: { m: Member; isMe: boolean; canManage
               aria-label={`Remove ${m.name} from the family`}
               onClick={() => {
                 if (!confirm(`Remove ${m.name} from the family? They won't see the recipes any more.`)) return
-                setMsg(removeMember(m.id) ? '' : 'The family needs at least one admin.')
+                api.removeMember(m.id).catch((err) => setMsg(errorText(err)))
               }}
             >
               <Trash2 className="size-5" />
@@ -240,7 +227,7 @@ function InviteCard({ familyName }: { familyName: string }) {
           ))}
         </div>
       </fieldset>
-      <Button className="w-full mt-4 min-h-14 text-lg" onClick={() => setFresh(createInvite(role))}>
+      <Button className="w-full mt-4 min-h-14 text-lg" onClick={() => void api.createInvite(role).then(setFresh)}>
         <UserPlus className="size-5" /> Create invite
       </Button>
 
@@ -254,7 +241,7 @@ function InviteCard({ familyName }: { familyName: string }) {
               <li key={i.code} className="flex items-center gap-3 rounded-2xl bg-sunk px-4 min-h-12">
                 <span className="font-mono font-semibold tracking-widest">{i.code}</span>
                 <Pill tone={roleTone[i.role]}>{roleInfo[i.role].label}</Pill>
-                <button onClick={() => cancelInvite(i.code)} className="ml-auto text-link font-semibold min-h-11 px-2 cursor-pointer">
+                <button onClick={() => void api.cancelInvite(i.code)} className="ml-auto text-link font-semibold min-h-11 px-2 cursor-pointer">
                   Cancel
                 </button>
               </li>
